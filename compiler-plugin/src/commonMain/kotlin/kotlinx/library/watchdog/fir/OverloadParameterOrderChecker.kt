@@ -1,21 +1,20 @@
 package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtSourceElement
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFunctionCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory4
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.unsubstitutedScope
 import org.jetbrains.kotlin.fir.declarations.FirConstructor
 import org.jetbrains.kotlin.fir.declarations.FirFunction
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
-import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.utils.isActual
 import org.jetbrains.kotlin.fir.declarations.utils.isExpect
 import org.jetbrains.kotlin.fir.declarations.utils.isOverride
-import org.jetbrains.kotlin.fir.moduleData
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirClassSymbol
@@ -24,15 +23,15 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol
 import org.jetbrains.kotlin.fir.types.coneType
 import org.jetbrains.kotlin.fir.unwrapFakeOverrides
-import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.name.ClassId
+import org.jetbrains.kotlin.name.Name
 
 /**
  * Context parameters aren't compared, because the call site doesn't pass them.
  */
 internal class OverloadParameterOrderChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirFunctionChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirFunctionCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyInconsistentParameterOrder)
     override val pairSide: PairSide = PairSide.BOTH
 
@@ -90,7 +89,7 @@ internal class OverloadParameterOrderChecker(
         val containingClass = context.containingClassSymbol
         when {
             this is FirConstructor -> {
-                containingClass?.processAllDeclarations(context.session) { member ->
+                containingClass?.processAllDeclarationsCompat(context.session) { member ->
                     if (member is FirConstructorSymbol) {
                         action(member)
                     }
@@ -195,7 +194,7 @@ internal class OverloadParameterOrderChecker(
      * has `com.intellij` types in its signature, so it never binds in `kotlin-compiler-embeddable`.
      */
     context(context: CheckerContext)
-    private fun FirFunction.nameSource(): KtSourceElement? {
+    private fun FirFunction.nameSource(): KtSourceElement? = withSession {
         val source = source ?: return null
         if (this !is FirConstructor) {
             return source.childToken(SourceToken.IDENTIFIER) ?: source

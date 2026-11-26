@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarFile
 import org.jetbrains.kotlin.KtSourceElement
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.FirSession
@@ -53,7 +54,7 @@ internal class NonTransitiveDependencyChecker(
                 enclosingClassHasAnnotation(WatchdogClassIds.IntentionallyNonTransitiveDependency)
 
     context(context: CheckerContext)
-    override fun ConeKotlinType.violatingClassifier(): NonTransitiveType? {
+    override fun ConeKotlinType.violatingClassifier(): NonTransitiveType? = withSession {
         val symbol = (this as? ConeClassLikeType)?.toClassSymbol() ?: return null
         val origin = dependencyIndex.nonTransitiveOrigin(symbol, context) ?: return null
         return NonTransitiveType(symbol.classId, origin)

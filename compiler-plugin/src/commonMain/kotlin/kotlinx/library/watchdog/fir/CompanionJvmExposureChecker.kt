@@ -1,11 +1,11 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirCallableDeclarationCheckerCompat
 import org.jetbrains.kotlin.descriptors.annotations.AnnotationUseSiteTarget
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirCallableDeclarationChecker
 import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.declarations.FirProperty
@@ -19,7 +19,7 @@ import org.jetbrains.kotlin.name.ClassId
 
 internal class CompanionJvmExposureChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirCallableDeclarationChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirCallableDeclarationCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyNonStaticCompanionApi)
     override val pairSide: PairSide = PairSide.ACTUAL
 

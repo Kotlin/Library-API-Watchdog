@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.compiler.plugin.devkit.runners.DevKitTest
 import org.jetbrains.kotlin.compiler.plugin.devkit.services.configurePlugin
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.LanguageFeature.*
+import org.jetbrains.kotlin.compiler.plugin.devkit.DISABLE_GENERATED_FIR_TAGS
 import org.jetbrains.kotlin.test.FirParser
 import org.jetbrains.kotlin.test.directives.CodegenTestDirectives
 import org.jetbrains.kotlin.test.directives.FirDiagnosticsDirectives
@@ -283,7 +284,7 @@ private class FixedOutputDiagnosticRunner(crlf: Boolean = false) : DevKitTest(
         defaultDirectives {
             +JvmEnvironmentConfigurationDirectives.FULL_JDK
             +CodegenTestDirectives.IGNORE_DEXING
-            +FirDiagnosticsDirectives.DISABLE_GENERATED_FIR_TAGS
+            +DISABLE_GENERATED_FIR_TAGS
             LANGUAGE with listOf(
                 "+$PropertyParamAnnotationDefaultTargetMode",
                 "-$AnnotationDefaultTargetMigrationWarning",

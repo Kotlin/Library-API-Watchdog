@@ -1,11 +1,12 @@
 package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtSourceElement
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
 import org.jetbrains.kotlin.fir.declarations.FirConstructor
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirMemberDeclaration
@@ -26,7 +27,7 @@ import org.jetbrains.kotlin.name.ClassId
 internal class UndocumentedApiChecker(
     severities: WatchdogDiagnosticSeverities,
     private val reportClassProperties: Boolean,
-) : FirBasicDeclarationChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirBasicDeclarationCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyUndocumented)
     override val pairSide: PairSide = PairSide.EXPECT
 
@@ -98,5 +99,5 @@ internal class UndocumentedApiChecker(
 
     // KDoc isn't in FIR.
     context(context: CheckerContext)
-    private fun KtSourceElement?.hasKdoc(): Boolean = this?.childToken(SourceToken.KDOC) != null
+    private fun KtSourceElement?.hasKdoc(): Boolean = withSession { this?.childToken(SourceToken.KDOC) != null }
 }

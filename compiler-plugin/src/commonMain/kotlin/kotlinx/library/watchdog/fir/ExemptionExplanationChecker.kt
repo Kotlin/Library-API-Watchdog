@@ -1,11 +1,12 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirResolvedTypeRefCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.type.FirResolvedTypeRefChecker
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation
@@ -15,10 +16,10 @@ import org.jetbrains.kotlin.fir.types.forEachType
 
 /** Checks both the `expect` and the `actual` annotation, because each occurrence needs its explanation. */
 internal object ExemptionExplanationChecker {
-    val declarationChecker: FirBasicDeclarationChecker = DeclarationChecker
-    val typeChecker: FirResolvedTypeRefChecker = TypeChecker
+    val declarationChecker: FirBasicDeclarationCheckerCompat = DeclarationChecker
+    val typeChecker: FirResolvedTypeRefCheckerCompat = TypeChecker
 
-    private object DeclarationChecker : FirBasicDeclarationChecker(MppCheckerKind.Common) {
+    private object DeclarationChecker : FirBasicDeclarationCheckerCompat(MppCheckerKind.Common) {
         context(context: CheckerContext, reporter: DiagnosticReporter)
         override fun check(declaration: FirDeclaration) {
             for (annotation in declaration.symbol.resolvedAnnotationsWithArguments) {
@@ -27,7 +28,7 @@ internal object ExemptionExplanationChecker {
         }
     }
 
-    private object TypeChecker : FirResolvedTypeRefChecker(MppCheckerKind.Common) {
+    private object TypeChecker : FirResolvedTypeRefCheckerCompat(MppCheckerKind.Common) {
         context(context: CheckerContext, reporter: DiagnosticReporter)
         override fun check(typeRef: FirResolvedTypeRef) {
             var checkedAnnotations: MutableSet<FirAnnotation>? = null
@@ -46,7 +47,7 @@ internal object ExemptionExplanationChecker {
     }
 
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkAnnotation(annotation: FirAnnotation) {
+    private fun checkAnnotation(annotation: FirAnnotation): Unit = withSession {
         val classId = annotation.toAnnotationClassIdSafe(context.session) ?: return
         if (classId !in WatchdogClassIds.exemptionAnnotations) {
             return
