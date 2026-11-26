@@ -1,5 +1,8 @@
 package kotlinx.library.watchdog.fir
 
+import kotlin.collections.plusAssign
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirClassCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirTypeAliasCheckerCompat
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
@@ -8,8 +11,6 @@ import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirClassChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirTypeAliasChecker
 import org.jetbrains.kotlin.fir.declarations.FirClass
 import org.jetbrains.kotlin.fir.declarations.FirDeclarationOrigin
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
@@ -26,7 +27,9 @@ import org.jetbrains.kotlin.fir.expressions.FirAnnotation
 import org.jetbrains.kotlin.fir.expressions.unwrapAndFlattenArgument
 import org.jetbrains.kotlin.fir.moduleData
 import org.jetbrains.kotlin.fir.resolve.fullyExpandedClass
+import org.jetbrains.kotlin.fir.scopes.impl.declaredMemberScope
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
+import org.jetbrains.kotlin.fir.symbols.impl.FirClassSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol
 import org.jetbrains.kotlin.name.Name
@@ -34,7 +37,7 @@ import org.jetbrains.kotlin.name.ClassId
 
 internal class OpenApiChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirClassChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirClassCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyOpen)
     override val pairSide: PairSide = PairSide.BOTH
 
@@ -137,7 +140,7 @@ internal class OpenApiChecker(
  */
 internal class OpenApiTypeAliasChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirTypeAliasChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirTypeAliasCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyOpen)
     override val pairSide: PairSide = PairSide.BOTH
 
@@ -187,5 +190,16 @@ private fun FirRegularClassSymbol.isOpenForSubclassing(constructors: List<FirCon
 
 /** Doesn't read `@IntentionallyOpen`. The caller reads it on the `actual` and the `expect`. */
 private fun FirRegularClassSymbol.reportsOpenApi(session: FirSession): Boolean =
-    isOpenForSubclassing(if (classKind == ClassKind.CLASS) constructors(session) else emptyList()) &&
+    isOpenForSubclassing(if (classKind == ClassKind.CLASS) constructorsCompat(session) else emptyList()) &&
             getAnnotationByClassId(WatchdogClassIds.SubclassOptInRequired, session) == null
+
+/**
+ * Returns all constructors of a given class, including generated ones. Resolve phase is not guaranteed.
+ *
+ * @param session given use-site session
+ */
+fun FirClassSymbol<*>.constructorsCompat(session: FirSession): List<FirConstructorSymbol> {
+    val result = mutableListOf<FirConstructorSymbol>()
+    session.declaredMemberScope(this, memberRequiredPhase = null).processDeclaredConstructors { result += it }
+    return result
+}

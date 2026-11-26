@@ -5,7 +5,6 @@ import java.nio.file.Path
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.fail
-import kotlinx.library.watchdog.handlers.firstRangeCompat
 import kotlinx.library.watchdog.runners.configureWatchdogDiagnosticTest
 import org.jetbrains.kotlin.compiler.plugin.devkit.DISABLE_FIR_DUMP_HANDLER
 import org.jetbrains.kotlin.compiler.plugin.devkit.mainFirFilesByTestFileCompat

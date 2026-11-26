@@ -1,5 +1,12 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirCallableDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirClassCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFileCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFunctionCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirTypeAliasCheckerCompat
 import org.jetbrains.kotlin.config.AnalysisFlags
 import org.jetbrains.kotlin.config.ExplicitApiMode
 import org.jetbrains.kotlin.fir.FirSession
@@ -7,7 +14,6 @@ import org.jetbrains.kotlin.fir.analysis.checkers.declaration.DeclarationChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirCallableDeclarationChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirClassChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirDeclarationChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFileChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirTypeAliasChecker
@@ -70,18 +76,18 @@ class WatchdogFirCheckers internal constructor(
             return Partition(active, disabled)
         }
 
-        private fun <D : FirDeclaration> Set<FirDeclarationChecker<D>>.recorded(): Set<FirDeclarationChecker<D>> =
+        private fun <D : FirDeclaration> Set<FirDeclarationCheckerCompat<D>>.recorded(): Set<FirDeclarationCheckerCompat<D>> =
             if (recorder == null) this else mapTo(mutableSetOf()) { RecordingDeclarationChecker(it, recorder) }
 
-        private fun <D : FirDeclaration> Set<FirDeclarationChecker<D>>.excludingConfiguredAnnotations():
-                Set<FirDeclarationChecker<D>> =
+        private fun <D : FirDeclaration> Set<FirDeclarationCheckerCompat<D>>.excludingConfiguredAnnotations():
+                Set<FirDeclarationCheckerCompat<D>> =
             if (annotationBasedExclusions.isEmpty) this else mapTo(mutableSetOf()) {
                 AnnotationExcludingDeclarationChecker(it, annotationBasedExclusions)
             }
 
-        private fun <D : FirDeclaration> Set<FirDeclarationChecker<D>>.probingRedundantExemptions(
+        private fun <D : FirDeclaration> Set<FirDeclarationCheckerCompat<D>>.probingRedundantExemptions(
             disabled: List<ExemptingChecker>,
-        ): Set<FirDeclarationChecker<D>> {
+        ): Set<FirDeclarationCheckerCompat<D>> {
             val (exempting, plain) = partition { it is ExemptingChecker }
             return buildSet {
                 addAll(plain)
@@ -91,12 +97,12 @@ class WatchdogFirCheckers internal constructor(
             }
         }
 
-        private fun <D : FirDeclaration> Set<FirDeclarationChecker<D>>.wrapped(
+        private fun <D : FirDeclaration> Set<FirDeclarationCheckerCompat<D>>.wrapped(
             disabled: List<ExemptingChecker>,
-        ): Set<FirDeclarationChecker<D>> =
+        ): Set<FirDeclarationCheckerCompat<D>> =
             probingRedundantExemptions(disabled).excludingConfiguredAnnotations().recorded()
 
-        private val basic = partition<FirBasicDeclarationChecker>(
+        private val basic = partition<FirBasicDeclarationCheckerCompat>(
             UndocumentedApiChecker(severities, reportUndocumentedClassProperties)
                 .toggledBy(WatchdogDiagnostics.UNDOCUMENTED_PUBLIC_API),
             MutableCollectionChecker(session, severities)
@@ -114,7 +120,7 @@ class WatchdogFirCheckers internal constructor(
         private val internalApiTypeExposureDisabled: List<ExemptingChecker> =
             listOf(internalApiTypeExposure).takeIf { allChecks && !publicTypeWithInternalApiEnabled }.orEmpty()
 
-        private val plainBasicDeclarationCheckers: Set<FirBasicDeclarationChecker> = basic.active + setOfNotNull(
+        private val plainBasicDeclarationCheckers: Set<FirBasicDeclarationCheckerCompat> = basic.active + setOfNotNull(
             ExemptionExplanationChecker.declarationChecker
                 .takeIf { allChecks && !exemptingExistingApi },
             internalApiTypeExposure
@@ -123,7 +129,7 @@ class WatchdogFirCheckers internal constructor(
                 ?.takeIf { allChecks && sourceSetOwnership.runsDependencyCheck(session.moduleData) },
         )
 
-        private val functions = partition<FirFunctionChecker>(
+        private val functions = partition<FirFunctionCheckerCompat>(
             BooleanParameterChecker(severities)
                 .toggledBy(WatchdogDiagnostics.BOOLEAN_PARAMETER_PUBLIC_API),
             RequiredParameterAfterOptionalChecker(severities)
@@ -138,7 +144,7 @@ class WatchdogFirCheckers internal constructor(
                 ?.toggledBy(WatchdogDiagnostics.DEFAULT_PARAMETERS_WITHOUT_JVM_OVERLOADS),
         )
 
-        private val callables = partition<FirCallableDeclarationChecker>(
+        private val callables = partition<FirCallableDeclarationCheckerCompat>(
             DslMarkerTypePositionChecker(severities)
                 .toggledBy(WatchdogDiagnostics.DSL_MARKER_NOOP_TYPE_POSITION),
             InlineFunctionLogicChecker(severities)
@@ -154,7 +160,7 @@ class WatchdogFirCheckers internal constructor(
                 ),
         )
 
-        private val classes = partition<FirClassChecker>(
+        private val classes = partition<FirClassCheckerCompat>(
             OpenApiChecker(severities)
                 .toggledBy(WatchdogDiagnostics.OPEN_API_WITHOUT_SUBCLASS_OPT_IN, WatchdogDiagnostics.SUBCLASS_OPT_IN_WITHOUT_MARKERS),
             ExhaustiveApiChecker(severities)
@@ -171,13 +177,13 @@ class WatchdogFirCheckers internal constructor(
                 .toggledBy(WatchdogDiagnostics.DSL_MARKER_NOOP_TARGET, WatchdogDiagnostics.DSL_MARKER_WITHOUT_EXPLICIT_TARGETS),
         )
 
-        private val files = partition<FirFileChecker>(
+        private val files = partition<FirFileCheckerCompat>(
             TopLevelJvmNameChecker(severities)
                 .onlyOnJvm()
                 ?.toggledBy(WatchdogDiagnostics.TOP_LEVEL_API_WITHOUT_JVM_NAME),
         )
 
-        private val typeAliases = partition<FirTypeAliasChecker>(
+        private val typeAliases = partition<FirTypeAliasCheckerCompat>(
             FunctionTypeAliasChecker(severities)
                 .toggledBy(WatchdogDiagnostics.FUNCTION_TYPE_ALIAS_PUBLIC_API),
             OpenApiTypeAliasChecker(severities)

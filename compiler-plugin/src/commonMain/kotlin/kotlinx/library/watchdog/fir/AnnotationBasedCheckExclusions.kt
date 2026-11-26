@@ -1,13 +1,13 @@
 package kotlinx.library.watchdog.fir
 
 import kotlinx.library.watchdog.AnnotationIgnoreRule
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirDeclarationCheckerCompat
 import org.jetbrains.kotlin.compiler.plugin.devkit.delegatingDiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithSource
 import org.jetbrains.kotlin.fir.FirAnnotationContainer
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirDeclarationChecker
 import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirFunction
@@ -46,12 +46,12 @@ internal class AnnotationBasedCheckExclusions(
         if (reportedParameter(declaration, diagnostic)?.hasAnyAnnotationOf(annotations.all) == true) return true
         if (
             diagnosticName in diagnosticsCoveringEnclosingClass &&
-            context.containingDeclarations.any { it is FirClassSymbol<*> && it.hasAnyAnnotationOf(annotations.all) }
+            context.containingDeclarationsCompat.any { it is FirClassSymbol<*> && it.hasAnyAnnotationOf(annotations.all) }
         ) {
             return true
         }
         return annotations.recursive.isNotEmpty() &&
-                context.containingDeclarations.any { it.hasAnyAnnotationOf(annotations.recursive) }
+                context.containingDeclarationsCompat.any { it.hasAnyAnnotationOf(annotations.recursive) }
     }
 
     private fun reportedParameter(declaration: FirDeclaration, diagnostic: KtDiagnostic): FirBasedSymbol<*>? {
@@ -91,9 +91,9 @@ internal class AnnotationBasedCheckExclusions(
 }
 
 internal class AnnotationExcludingDeclarationChecker<D : FirDeclaration>(
-    private val delegate: FirDeclarationChecker<D>,
+    private val delegate: FirDeclarationCheckerCompat<D>,
     private val exclusions: AnnotationBasedCheckExclusions,
-) : FirDeclarationChecker<D>(delegate.mppKind) {
+) : FirDeclarationCheckerCompat<D>(delegate.mppKind) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: D) {
         val filteringReporter = delegatingDiagnosticReporter(reporter) { diagnostic, diagnosticContext ->
