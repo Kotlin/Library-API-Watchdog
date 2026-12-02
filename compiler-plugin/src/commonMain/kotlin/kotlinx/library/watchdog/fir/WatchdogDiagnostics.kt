@@ -3,8 +3,8 @@ package kotlinx.library.watchdog.fir
 import kotlin.properties.PropertyDelegateProvider
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KClass
+import kotlinx.library.watchdog.fir.DiagnosticPositioning.NAME_IDENTIFIER
 import org.jetbrains.kotlin.diagnostics.AbstractKtDiagnosticFactory
-import org.jetbrains.kotlin.diagnostics.AbstractSourceElementPositioningStrategy
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory0
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory1
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory2
@@ -13,8 +13,6 @@ import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory4
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactoryToRendererMap
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticsContainer
 import org.jetbrains.kotlin.diagnostics.Severity
-import org.jetbrains.kotlin.diagnostics.SourceElementPositioningStrategies
-import org.jetbrains.kotlin.diagnostics.SourceElementPositioningStrategies.NAME_IDENTIFIER
 import org.jetbrains.kotlin.diagnostics.error2
 import org.jetbrains.kotlin.diagnostics.error3
 import org.jetbrains.kotlin.diagnostics.error4
@@ -166,7 +164,7 @@ object WatchdogDiagnostics : KtDiagnosticsContainer() {
         diagnosticFactory4(
             PUBLIC_TYPE_FROM_NON_TRANSITIVE_DEPENDENCY.name,
             Severity.WARNING,
-            SourceElementPositioningStrategies.DEFAULT,
+            DiagnosticPositioning.DEFAULT,
             KtElement::class,
             getRendererFactory(),
         )
@@ -181,7 +179,7 @@ object WatchdogDiagnostics : KtDiagnosticsContainer() {
     val PUBLIC_TYPE_WITH_INTERNAL_API_COLLECTED: KtDiagnosticFactory4<String, Name, String, String> = diagnosticFactory4(
         PUBLIC_TYPE_WITH_INTERNAL_API.name,
         Severity.WARNING,
-        SourceElementPositioningStrategies.DEFAULT,
+        DiagnosticPositioning.DEFAULT,
         KtElement::class,
         getRendererFactory(),
     )
@@ -213,42 +211,42 @@ object WatchdogDiagnostics : KtDiagnosticsContainer() {
 
     private fun configurable0(
         psiType: KClass<*>,
-        positioningStrategy: AbstractSourceElementPositioningStrategy = SourceElementPositioningStrategies.DEFAULT,
+        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory0(name, severity, positioningStrategy, psiType, getRendererFactory())
+        diagnosticFactory0(name, severity, positioning, psiType, getRendererFactory())
     }
 
     private fun <A> configurable1(
         psiType: KClass<*>,
-        positioningStrategy: AbstractSourceElementPositioningStrategy = SourceElementPositioningStrategies.DEFAULT,
+        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory1<A>(name, severity, positioningStrategy, psiType, getRendererFactory())
+        diagnosticFactory1<A>(name, severity, positioning, psiType, getRendererFactory())
     }
 
     private fun <A, B> configurable2(
         psiType: KClass<*>,
-        positioningStrategy: AbstractSourceElementPositioningStrategy = SourceElementPositioningStrategies.DEFAULT,
+        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory2<A, B>(name, severity, positioningStrategy, psiType, getRendererFactory())
+        diagnosticFactory2<A, B>(name, severity, positioning, psiType, getRendererFactory())
     }
 
     private fun <A, B, C> configurable3(
         psiType: KClass<*>,
-        positioningStrategy: AbstractSourceElementPositioningStrategy = SourceElementPositioningStrategies.DEFAULT,
+        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory3<A, B, C>(name, severity, positioningStrategy, psiType, getRendererFactory())
+        diagnosticFactory3<A, B, C>(name, severity, positioning, psiType, getRendererFactory())
     }
 
     private fun <A, B, C, D> configurable4(
         psiType: KClass<*>,
-        positioningStrategy: AbstractSourceElementPositioningStrategy = SourceElementPositioningStrategies.DEFAULT,
+        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory4<A, B, C, D>(name, severity, positioningStrategy, psiType, getRendererFactory())
+        diagnosticFactory4<A, B, C, D>(name, severity, positioning, psiType, getRendererFactory())
     }
 }
 
