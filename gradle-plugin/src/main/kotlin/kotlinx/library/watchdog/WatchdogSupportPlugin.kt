@@ -286,7 +286,10 @@ public class WatchdogSupportPlugin : DevKitSupportPlugin(PluginInfo.PLUGIN_INFO)
         val collect = collectDiagnosticsForExempts.map { it && feedsReport.get() }
         // KGP already sets `-Xexplicit-api`. A different value causes a warning about repeated flags.
         // `feedsReport` reads the compiler arguments, so this value can't use it.
-        val forceExplicitApi = collectDiagnosticsForExempts.map { it && withoutTaskFlag && !hasExplicitApiMode() }
+        val forceExplicitApi = collectDiagnosticsForExempts.map {
+            it && withoutTaskFlag && !hasExplicitApiMode() &&
+                    extension.explicitApiRequirement.get() == ExplicitApiRequirement.FAIL
+        }
         val compileDependencies = configurations.named(compileDependenciesName(kotlinCompilation))
         val transitiveDependencies = transitiveDependenciesFor(kotlinCompilation, compileDependencies)
         val exemptNonTransitiveDependencies = exemptNonTransitiveDependenciesFor(kotlinCompilation, compileDependencies)
