@@ -64,7 +64,8 @@ collection mode. [The report page](./report.md) lists the compilations.
 When neither task is in the task graph, the compilations run as configured. Collection mode changes
 six things:
 
-- A module without explicit API mode compiles with `-Xexplicit-api=warning`.
+- A module without explicit API mode compiles with `-Xexplicit-api=warning`, unless
+  [`explicitApiRequirement`](./configuration.md#explicit-api-mode) is `WARN` or `SKIP`.
 - Every enabled configurable check reports a warning, so the compilation passes. The configured
   severity still decides the fix: `exemptExistingApi` exempts a check set to `ERROR` and leaves a
   check set to `WARNING`. A check set to `NONE` in `apiWatchdog` doesn't record anything.

@@ -333,6 +333,31 @@ class ExemptExistingApiTest {
     }
 
     @Test
+    fun `explicit API mode stays off when the requirement is WARN`() =
+        explicitApiModeStaysOffCase(ExplicitApiRequirement.WARN)
+
+    @Test
+    fun `explicit API mode stays off when the requirement is SKIP`() =
+        explicitApiModeStaysOffCase(ExplicitApiRequirement.SKIP)
+
+    private fun explicitApiModeStaysOffCase(requirement: ExplicitApiRequirement) {
+        val project = jvmProject {
+            explicitApi = false
+            apiWatchdog { explicitApiRequirement = requirement }
+            source("/** An open class. */\nopen class Open", "open")
+        }
+        val explicitApiWarning = "Visibility must be specified in explicit API mode"
+
+        project.build(REPORT_TASK).assertOutputLacks(explicitApiWarning)
+        project.build(EXEMPT_TASK).assertOutputLacks(explicitApiWarning)
+
+        assertContains(
+            project.mainSource("open").readText(),
+            "@IntentionallyOpen(reason = ExemptionReason.FOR_BACKWARDS_COMPATIBILITY)\nopen class Open",
+        )
+    }
+
+    @Test
     fun `allWarningsAsErrors doesn't fail the exempt task`() {
         val project = jvmProject {
             buildScript(ALL_WARNINGS_AS_ERRORS_BUILD_SCRIPT)
