@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1 - 2026-12-02
+
+<!-- Release notes generated using configuration in .github/release.yml at 4963832d2d2ece49d25dcae773d4f5a2b8331512 -->
+
+### Other changes
+#### Compiler plugin and annotations
+* Compile against Kotlin 2.5.20-dev-6958 by @Mr3zee in https://github.com/Kotlin/Library-API-Watchdog/pull/120
+#### Gradle plugin and reports
+* Don't turn on explicit API mode in `exemptExistingApi` and `generateApiWatchdogReport` when the requirement is `WARN` or `SKIP` by @Mr3zee in https://github.com/Kotlin/Library-API-Watchdog/pull/119
+#### Build, tests, and CI
+* Group the release notes by labels, fix the release line breaks and the docs deploy, and update the docs for 0.3.0 by @Mr3zee in https://github.com/Kotlin/Library-API-Watchdog/pull/118
+
+
+**Full Changelog**: https://github.com/Kotlin/Library-API-Watchdog/compare/v0.3.0...v0.3.1
+
 ## 0.3.0 - 2026-11-25
 
 ### Added
