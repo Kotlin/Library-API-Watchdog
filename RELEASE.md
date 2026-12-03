@@ -115,12 +115,17 @@ The workflow does these steps:
 1. Finds the pull request of `release/<version>` and the release commit, the head of the branch.
 2. Creates the tag `v<version>` on the release commit.
 3. Creates the GitHub release with the changelog section as its notes. A backport isn't the latest GitHub release.
-4. Squash-merges the pull request and deletes `release/<version>`. The tag isn't in the history of the target branch.
+4. Squash-merges the pull request. The tag isn't in the history of the target branch. `release/<version>` stays at the
+   release commit.
 5. For a release from a maintenance branch, adds its changelog section to `main` through a second pull request.
 6. Runs [docs.yml](.github/workflows/docs.yml) on `main` with the highest release version and waits for the deploy.
 
 The merges use `GITHUB_TOKEN`, and a merge with `GITHUB_TOKEN` doesn't start other workflows, so the workflow runs the
 docs deploy itself.
+
+The `release branches` ruleset blocks each push to a `release/<version>` branch and its deletion. It doesn't cover the
+`release/<MAJOR>.<MINOR>.x` branches. The [Watchdog bot](CONTRIBUTING.md#watchdog-bot) bypasses the ruleset, because a
+Pre-publish run can make the branch again before the publication.
 
 Each job finds its finished work and skips it. **Re-run failed jobs** and a new run with the same version both
 continue a failed run. After a timeout of the docs deploy job, cancel the docs run first. A second docs run waits for
