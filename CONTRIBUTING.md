@@ -219,6 +219,8 @@ Then generate a private key, install the app on this repository, and add the rep
 | `WATCHDOG_BOT_PRIVATE_KEY` | Secret | The private key, the content of the `.pem` file |
 | `WATCHDOG_BOT_LOGIN` | Variable | The user of the app, `<app slug>[bot]`, for example `library-api-watchdog[bot]` |
 
+Add the app to the bypass list of the `release branches` ruleset ([Post-publish](RELEASE.md#post-publish)).
+
 The Dev kit update and the Pre-publish workflows check the commit of their pull request themselves. So the compiler plugin
 tests, the Gradle tests, the docs checks, the version alignment check, and the artifact list check skip a
 `pull_request` run of `WATCHDOG_BOT_LOGIN`. A push of another user to the branch runs them.

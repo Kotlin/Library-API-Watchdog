@@ -64,7 +64,6 @@ jobs:
           echo "pr=${pr%% *}" >> "$GITHUB_OUTPUT"
           echo "base=${pr#* }" >> "$GITHUB_OUTPUT"
 
-      # The tag comes first, because the merge job deletes the release branch.
       - name: Find the release commit
         id: commit
         env:
@@ -183,8 +182,16 @@ jobs:
             gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA" \
               --subject "Release $LIBRARY_VERSION (#$PR)" --body ''
           fi
-          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$RELEASE_BRANCH" 2> /dev/null \
-            || echo "$RELEASE_BRANCH is deleted."
+
+      # GitHub deletes the head branch of a merged pull request when no ruleset blocks the deletion.
+      - name: Keep the release branch
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$RELEASE_BRANCH" --silent 2> /dev/null; then
+            echo "$RELEASE_BRANCH exists."
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/heads/$RELEASE_BRANCH" -f "sha=$SHA" --silent
+            echo "Created $RELEASE_BRANCH at $SHA."
+          fi
 
   main-changelog:
     name: Add the changelog section to main
