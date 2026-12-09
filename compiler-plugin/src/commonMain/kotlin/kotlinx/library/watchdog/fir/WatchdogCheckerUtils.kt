@@ -2,6 +2,7 @@ package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtFakeSourceElementKind
 import org.jetbrains.kotlin.KtRealSourceElementKind
+import org.jetbrains.kotlin.compiler.plugin.devkit.symbolCompat
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
@@ -22,6 +23,7 @@ import org.jetbrains.kotlin.fir.declarations.FirValueParameter
 import org.jetbrains.kotlin.fir.declarations.extractEnumValueArgumentInfo
 import org.jetbrains.kotlin.fir.declarations.findArgumentByName
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
+import org.jetbrains.kotlin.fir.declarations.getStringArgument
 import org.jetbrains.kotlin.fir.declarations.hasAnnotation
 import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
@@ -424,7 +426,7 @@ internal fun ConeKotlinType.erasedClassSymbol(): FirClassSymbol<*>? {
     var type: ConeKotlinType = upperBoundIfFlexible()
     var visitedTypeParameters: MutableSet<FirTypeParameterSymbol>? = null
     while (type is ConeTypeParameterType) {
-        val typeParameter = type.typeParameterSymbol
+        val typeParameter = type.lookupTag.symbolCompat
         val visited = visitedTypeParameters ?: mutableSetOf<FirTypeParameterSymbol>()
             .also { visitedTypeParameters = it }
         if (!visited.add(typeParameter)) {
@@ -465,8 +467,8 @@ internal fun FirValueParameterSymbol.acceptsTrailingLambda(): Boolean {
 }
 
 private fun ConeKotlinType.typeParameterSymbolOrNull(): FirTypeParameterSymbol? = when (this) {
-    is ConeTypeParameterType -> typeParameterSymbol
-    is ConeDefinitelyNotNullType -> (original as? ConeTypeParameterType)?.typeParameterSymbol
+    is ConeTypeParameterType -> lookupTag.symbolCompat
+    is ConeDefinitelyNotNullType -> (original as? ConeTypeParameterType)?.lookupTag?.symbolCompat
     else -> null
 }
 
@@ -640,7 +642,7 @@ internal fun FirAnnotation.unexplainedExemptionReason(): Name? {
         return null
     }
 
-    if (getStringArgumentCompat(descriptionParameter)?.isNotBlank() == true) {
+    if (getStringArgument(descriptionParameter)?.isNotBlank() == true) {
         return null
     }
 

@@ -2,8 +2,9 @@ package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtSourceElement
 import org.jetbrains.kotlin.fir.SessionHolder
-import org.jetbrains.kotlin.fir.analysis.getChild
-import org.jetbrains.kotlin.fir.syntax.syntaxComponent
+// Kotlin 2.5.20-dev-7447 has `getChild` in `fir.syntax`. Kotlin 2.5.20-dev-6958 has it in `fir.analysis`.
+import org.jetbrains.kotlin.fir.analysis.*
+import org.jetbrains.kotlin.fir.syntax.*
 import org.jetbrains.kotlin.syntax.KotlinSyntaxTokenIds
 
 context(c: SessionHolder)

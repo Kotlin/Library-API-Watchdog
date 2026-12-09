@@ -1,6 +1,7 @@
 package kotlinx.library.watchdog.fir
 
 import kotlinx.library.watchdog.AnnotationIgnoreRule
+import org.jetbrains.kotlin.compiler.plugin.devkit.delegatingDiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithSource

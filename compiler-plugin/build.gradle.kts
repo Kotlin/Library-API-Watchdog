@@ -25,19 +25,12 @@ pluginDevKit {
         testAgainst("2.5.20-dev-2623", forIde = true)
     }
 
-    pluginPackage = "kotlinx.library.watchdog"
+    pluginId = "kotlinx.library.watchdog"
     componentRegistrar = "kotlinx.library.watchdog.WatchdogComponentRegistrar"
     commandLineProcessor = "kotlinx.library.watchdog.WatchdogCommandLineProcessor"
     companionLibrary("library-api-watchdog-plugin-annotations")
 
     versionHierarchy {
-        splitDev(2, 5)
-        val hasWarningsForWErrorVersion = KotlinToolingVersion("2.4.0-dev-4697")
-        val hasErrorsVersion = KotlinVersion(2, 3, 20)
-        post(hasWarningsForWErrorVersion, "postHasWarningsForWError")
-        groupVersions("preHasWarningsForWError") { it < hasWarningsForWErrorVersion && it.toKotlinVersion() >= hasErrorsVersion }
-        splitDev(2, 4)
-
         val pathKlibVersion = KotlinToolingVersion("2.4.20-Beta2")
         pre(pathKlibVersion, "legacyKlib")
         post(pathKlibVersion, "pathKlib")
@@ -59,13 +52,6 @@ pluginDevKit {
         split("SyntaxComponent") {
             it < KotlinToolingVersion("2.5.20-dev-5318")
         }
-        // The constructor of a diagnostic factory takes the PSI type in `preDiagnosticFactoryPsiType` only. It takes a
-        // `PositioningStrategyKind` in `diagnosticFactoryPositioningKind`, and a positioning strategy in the other two.
-        val noPsiTypeVersion = KotlinToolingVersion("2.5.20-dev-5899")
-        val positioningKindVersion = KotlinToolingVersion("2.5.20-dev-6666")
-        pre(noPsiTypeVersion, "preDiagnosticFactoryPsiType")
-        groupVersions("postDiagnosticFactoryPsiType") { it >= noPsiTypeVersion && it < positioningKindVersion }
-        post(positioningKindVersion, "diagnosticFactoryPositioningKind")
         // `pre`: a SAM conversion is a `FirSamConversionExpression`. `post`: it is a `FirFunctionTypeConversionExpression`.
         split("FunctionTypeConversion") {
             it < KotlinToolingVersion("2.4.0-Beta2")
