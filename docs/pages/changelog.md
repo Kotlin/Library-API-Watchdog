@@ -11,6 +11,19 @@ mdx:
 
 # Changelog
 
+## 0.4.0 - 2026-12-09
+
+<!-- Release notes generated using configuration in .github/release.yml at e1f35d7c5b0f649e54c3b39e23338d0603e35e06 -->
+
+### Other changes
+#### Dependency updates
+* Update the dev kit to 0.2.0, compile against Kotlin 2.5.20-dev-7612, and use the compatibility API of the dev kit by @Mr3zee in https://github.com/Kotlin/Library-API-Watchdog/pull/124
+#### Build, tests, and CI
+* Keep the release branch after the Post-publish workflow by @Mr3zee in https://github.com/Kotlin/Library-API-Watchdog/pull/122
+
+
+**Full Changelog**: https://github.com/Kotlin/Library-API-Watchdog/compare/v0.3.1...v0.4.0
+
 ## 0.3.1 - 2026-12-02
 
 <!-- Release notes generated using configuration in .github/release.yml at 4963832d2d2ece49d25dcae773d4f5a2b8331512 -->
