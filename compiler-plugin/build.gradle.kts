@@ -25,7 +25,7 @@ pluginDevKit {
         testAgainst("2.5.20-dev-2623", forIde = true)
     }
 
-    pluginPackage = "kotlinx.library.watchdog"
+    pluginId = "kotlinx.library.watchdog"
     componentRegistrar = "kotlinx.library.watchdog.WatchdogComponentRegistrar"
     commandLineProcessor = "kotlinx.library.watchdog.WatchdogCommandLineProcessor"
     companionLibrary("library-api-watchdog-plugin-annotations")

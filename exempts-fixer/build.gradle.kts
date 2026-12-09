@@ -6,7 +6,7 @@ plugins {
 }
 
 pluginDevKit {
-    pluginPackage = "kotlinx.library.watchdog.fixer"
+    pluginId = "kotlinx.library.watchdog.fixer"
 }
 
 kotlin {

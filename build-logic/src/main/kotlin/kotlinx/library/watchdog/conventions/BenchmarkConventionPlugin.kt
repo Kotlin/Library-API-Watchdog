@@ -44,7 +44,7 @@ class BenchmarkConventionPlugin : Plugin<Project> {
             // loader doesn't. So the entry-point compilation and its `PluginInfo` stay off the benchmark classpath, and
             // the compiler loads the entry point from the plugin jar. The benchmarks get the plugin ID from their own
             // generated class.
-            val pluginId = extensions.getByType(DevKitPropertiesDsl::class.java).pluginPackage
+            val pluginId = extensions.getByType(DevKitPropertiesDsl::class.java).pluginId
             extensions.getByType(BuildConfigExtension::class.java).sourceSets
                 .named(benchmarkCompilation.defaultSourceSet.name) {
                     forClass("kotlinx.library.watchdog.benchmark", "BenchmarkPluginInfo") {

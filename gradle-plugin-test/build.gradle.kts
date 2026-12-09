@@ -13,7 +13,7 @@ dependencies {
 }
 
 pluginDevKit {
-    pluginPackage = "kotlinx.library.watchdog"
+    pluginId = "kotlinx.library.watchdog"
     companionLibrary("library-api-watchdog-plugin-annotations")
     compilerPlugin = ProjectOrGav.LocalProject(project(":library-api-watchdog-compiler-plugin").isolated)
 
