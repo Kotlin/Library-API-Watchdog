@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.SessionHolder
 import org.jetbrains.kotlin.fir.declarations.getAnnotationByClassId
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
+import org.jetbrains.kotlin.fir.declarations.getStringArgument
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassLikeSymbol
 import org.jetbrains.kotlin.fir.extensions.FirExtensionSessionComponent
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
@@ -88,7 +89,7 @@ internal class ConfiguredApiFilters(
         val file = fileSymbol.fir
         val name = fileSymbol.resolvedAnnotationsWithArguments
             .getAnnotationByClassId(JvmStandardClassIds.Annotations.JvmName, session)
-            ?.getStringArgumentCompat(Name.identifier("name"))
+            ?.getStringArgument(Name.identifier("name"))
             ?: PackagePartClassUtils.getFilePartShortName(file.name)
         return file.packageDirective.packageFqName.child(Name.identifier(name)).asString()
     }

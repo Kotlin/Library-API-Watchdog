@@ -3,7 +3,6 @@ package kotlinx.library.watchdog.fir
 import kotlin.properties.PropertyDelegateProvider
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KClass
-import kotlinx.library.watchdog.fir.DiagnosticPositioning.NAME_IDENTIFIER
 import org.jetbrains.kotlin.diagnostics.AbstractKtDiagnosticFactory
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory0
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory1
@@ -12,6 +11,8 @@ import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory3
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory4
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactoryToRendererMap
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticsContainer
+import org.jetbrains.kotlin.diagnostics.PositioningStrategyKind
+import org.jetbrains.kotlin.diagnostics.PositioningStrategyKinds
 import org.jetbrains.kotlin.diagnostics.Severity
 import org.jetbrains.kotlin.diagnostics.error2
 import org.jetbrains.kotlin.diagnostics.error3
@@ -22,13 +23,7 @@ import org.jetbrains.kotlin.diagnostics.rendering.CommonRenderers.NAME
 import org.jetbrains.kotlin.diagnostics.rendering.CommonRenderers.STRING
 import org.jetbrains.kotlin.diagnostics.rendering.DiagnosticParameterRenderer
 import org.jetbrains.kotlin.name.Name
-import org.jetbrains.kotlin.psi.KtAnnotationEntry
-import org.jetbrains.kotlin.psi.KtClassOrObject
-import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtElement
-import org.jetbrains.kotlin.psi.KtExpression
-import org.jetbrains.kotlin.psi.KtParameter
-import org.jetbrains.kotlin.psi.KtTypeAlias
 
 /** The severity of a configurable diagnostic. [NONE] disables it. */
 enum class WatchdogSeverity {
@@ -81,117 +76,114 @@ object WatchdogDiagnostics : KtDiagnosticsContainer() {
         field = mutableListOf()
 
     /** Parameters: class kind in words, declaration name, context-specific fix. */
-    val OPEN_API_WITHOUT_SUBCLASS_OPT_IN by configurable3<String, Name, String>(KtDeclaration::class, NAME_IDENTIFIER)
+    val OPEN_API_WITHOUT_SUBCLASS_OPT_IN by configurable3<String, Name, String>(NAME_IDENTIFIER)
 
     /** Parameter: the annotated type's name. */
-    val SUBCLASS_OPT_IN_WITHOUT_MARKERS by configurable1<Name>(KtAnnotationEntry::class)
+    val SUBCLASS_OPT_IN_WITHOUT_MARKERS by configurable1<Name>()
 
     /** Parameters: class kind in words, declaration name, what users can't add in words, context-specific fix. */
-    val EXHAUSTIVE_PUBLIC_API by configurable4<String, Name, String, String>(KtClassOrObject::class, NAME_IDENTIFIER)
+    val EXHAUSTIVE_PUBLIC_API by configurable4<String, Name, String, String>(NAME_IDENTIFIER)
 
     /** Parameters: declaration kind in words, declaration name. */
-    val UNDOCUMENTED_PUBLIC_API by configurable2<String, Name>(KtDeclaration::class, NAME_IDENTIFIER)
+    val UNDOCUMENTED_PUBLIC_API by configurable2<String, Name>(NAME_IDENTIFIER)
 
     /** Parameter: the alias name. */
-    val FUNCTION_TYPE_ALIAS_PUBLIC_API by configurable1<Name>(KtTypeAlias::class, NAME_IDENTIFIER)
+    val FUNCTION_TYPE_ALIAS_PUBLIC_API by configurable1<Name>(NAME_IDENTIFIER)
 
     /** Parameter: the class name. */
-    val DATA_CLASS_PUBLIC_API by configurable1<Name>(KtClassOrObject::class, NAME_IDENTIFIER)
+    val DATA_CLASS_PUBLIC_API by configurable1<Name>(NAME_IDENTIFIER)
 
     /** Parameters: the class name, generation-library hint, and IDEA Generate shortcut. */
-    val STATEFUL_CLASS_WITHOUT_EQUALS by configurable3<Name, String, String>(KtClassOrObject::class, NAME_IDENTIFIER)
+    val STATEFUL_CLASS_WITHOUT_EQUALS by configurable3<Name, String, String>(NAME_IDENTIFIER)
 
     /** Parameters: the class name, generation-library hint, and IDEA Generate shortcut. */
-    val STATEFUL_CLASS_WITHOUT_HASH_CODE by configurable3<Name, String, String>(KtClassOrObject::class, NAME_IDENTIFIER)
+    val STATEFUL_CLASS_WITHOUT_HASH_CODE by configurable3<Name, String, String>(NAME_IDENTIFIER)
 
     /** Parameters: the class name, generation-library hint, and IDEA Generate shortcut. */
-    val STATEFUL_CLASS_WITHOUT_TO_STRING by configurable3<Name, String, String>(KtClassOrObject::class, NAME_IDENTIFIER)
+    val STATEFUL_CLASS_WITHOUT_TO_STRING by configurable3<Name, String, String>(NAME_IDENTIFIER)
 
     /** Parameters: declaration kind, declaration name, mutable type name, context-specific fix. */
-    val MUTABLE_COLLECTION_PUBLIC_API by configurable4<String, Name, Name, String>(KtElement::class)
+    val MUTABLE_COLLECTION_PUBLIC_API by configurable4<String, Name, Name, String>()
 
     /** Parameters: declaration kind, declaration name, tuple type name, its component names. */
-    val PAIR_OR_TRIPLE_PUBLIC_API by configurable4<String, Name, Name, String>(KtElement::class)
+    val PAIR_OR_TRIPLE_PUBLIC_API by configurable4<String, Name, Name, String>()
 
     /** Parameters: the parameter name, the callable name, and the callable kind. */
-    val REQUIRED_PARAMETER_AFTER_OPTIONAL by configurable3<Name, Name, String>(KtParameter::class, NAME_IDENTIFIER)
+    val REQUIRED_PARAMETER_AFTER_OPTIONAL by configurable3<Name, Name, String>(NAME_IDENTIFIER)
 
     /** Parameters: this signature, the other signatures, the differing positions, and the callable kind. */
-    val INCONSISTENT_PARAMETER_ORDER_IN_OVERLOADS by configurable4<String, String, String, String>(PSI_ELEMENT)
+    val INCONSISTENT_PARAMETER_ORDER_IN_OVERLOADS by configurableOnToken4<String, String, String, String>()
 
     /** Parameters: the function name, the parameter name. */
-    val BOOLEAN_PARAMETER_PUBLIC_API by configurable2<Name, Name>(KtParameter::class, NAME_IDENTIFIER)
+    val BOOLEAN_PARAMETER_PUBLIC_API by configurable2<Name, Name>(NAME_IDENTIFIER)
 
     /** Parameters: declaration kind in words, declaration name. */
-    val NULLABLE_BOOLEAN_PUBLIC_API by configurable2<String, Name>(KtElement::class)
+    val NULLABLE_BOOLEAN_PUBLIC_API by configurable2<String, Name>()
 
     /** Parameters: the inlined declaration kind in words, the declaration name. */
-    val INLINE_FUNCTION_WITH_LOGIC by configurable2<String, Name>(KtDeclaration::class, NAME_IDENTIFIER)
+    val INLINE_FUNCTION_WITH_LOGIC by configurable2<String, Name>(NAME_IDENTIFIER)
 
     /** Parameters: declaration kind, declaration name, value class name, context-specific fix. */
-    val MANGLED_JVM_NAME_PUBLIC_API by configurable4<String, Name, Name, String>(KtDeclaration::class, NAME_IDENTIFIER, exemptionCoversEnclosingClass = true)
+    val MANGLED_JVM_NAME_PUBLIC_API by configurable4<String, Name, Name, String>(NAME_IDENTIFIER, exemptionCoversEnclosingClass = true)
 
     /** Parameters: the function name, what makes its shape Kotlin-only, in words. */
-    val KOTLIN_ONLY_API_WITHOUT_JVM_SYNTHETIC by configurable2<Name, String>(KtDeclaration::class, NAME_IDENTIFIER, exemptionCoversEnclosingClass = true)
+    val KOTLIN_ONLY_API_WITHOUT_JVM_SYNTHETIC by configurable2<Name, String>(NAME_IDENTIFIER, exemptionCoversEnclosingClass = true)
 
     /** Parameters: the outer class name, the function name, the companion class name. */
-    val COMPANION_API_WITHOUT_JVM_STATIC by configurable3<Name, Name, Name>(KtDeclaration::class, NAME_IDENTIFIER, exemptionCoversEnclosingClass = true)
+    val COMPANION_API_WITHOUT_JVM_STATIC by configurable3<Name, Name, Name>(NAME_IDENTIFIER, exemptionCoversEnclosingClass = true)
 
     /** Parameters: companion access path for Java, property, instance accessors in words, context-specific fix. */
     val COMPANION_PROPERTY_WITHOUT_STATIC_ACCESS by configurable4<String, Name, String, String>(
-        KtDeclaration::class,
         NAME_IDENTIFIER,
         exemptionCoversEnclosingClass = true,
     )
 
     /** Parameters: facade class name, Java-visible callable kinds of the file. Reported one time for each file. */
-    val TOP_LEVEL_API_WITHOUT_JVM_NAME by configurable2<String, String>(KtDeclaration::class, NAME_IDENTIFIER)
+    val TOP_LEVEL_API_WITHOUT_JVM_NAME by configurable2<String, String>(NAME_IDENTIFIER)
 
     /** Parameters: declaration kind in words, declaration name. */
-    val DEFAULT_PARAMETERS_WITHOUT_JVM_OVERLOADS by configurable2<String, Name>(KtDeclaration::class, NAME_IDENTIFIER)
+    val DEFAULT_PARAMETERS_WITHOUT_JVM_OVERLOADS by configurable2<String, Name>(NAME_IDENTIFIER)
 
     /** Parameters: the exemption annotation name, the reason that needs a description. */
-    val EXEMPTION_WITHOUT_EXPLANATION by error2<KtAnnotationEntry, Name, Name>()
+    val EXEMPTION_WITHOUT_EXPLANATION by error2<Name, Name>()
 
     /** Parameters: the exemption annotation name, the exempted element in words. */
-    val REDUNDANT_EXEMPTION by warning2<KtAnnotationEntry, Name, String>()
+    val REDUNDANT_EXEMPTION by warning2<Name, String>()
 
     /** Parameters: declaration kind, declaration name, exposed type FQ name, exemption snippet. */
-    val PUBLIC_TYPE_FROM_NON_TRANSITIVE_DEPENDENCY by error4<KtElement, String, Name, String, String>()
+    val PUBLIC_TYPE_FROM_NON_TRANSITIVE_DEPENDENCY by error4<String, Name, String, String>()
 
     /** [PUBLIC_TYPE_FROM_NON_TRANSITIVE_DEPENDENCY] as a warning for the collection mode of `exemptExistingApi`. */
     val PUBLIC_TYPE_FROM_NON_TRANSITIVE_DEPENDENCY_COLLECTED: KtDiagnosticFactory4<String, Name, String, String> =
-        diagnosticFactory4(
+        KtDiagnosticFactory4(
             PUBLIC_TYPE_FROM_NON_TRANSITIVE_DEPENDENCY.name,
             Severity.WARNING,
-            DiagnosticPositioning.DEFAULT,
-            KtElement::class,
+            PositioningStrategyKinds.DEFAULT,
             getRendererFactory(),
         )
 
     /** Parameters: declaration kind, declaration name, internal type FQ name, the cause and the fix in words. */
-    val PUBLIC_TYPE_WITH_INTERNAL_API by error4<KtElement, String, Name, String, String>()
+    val PUBLIC_TYPE_WITH_INTERNAL_API by error4<String, Name, String, String>()
 
     /**
      * [PUBLIC_TYPE_WITH_INTERNAL_API] as a warning, under the same name, for the collection mode of
      * `exemptExistingApi`. The compilation then passes and the fixer reads the recorded diagnostic.
      */
-    val PUBLIC_TYPE_WITH_INTERNAL_API_COLLECTED: KtDiagnosticFactory4<String, Name, String, String> = diagnosticFactory4(
+    val PUBLIC_TYPE_WITH_INTERNAL_API_COLLECTED: KtDiagnosticFactory4<String, Name, String, String> = KtDiagnosticFactory4(
         PUBLIC_TYPE_WITH_INTERNAL_API.name,
         Severity.WARNING,
-        DiagnosticPositioning.DEFAULT,
-        KtElement::class,
+        PositioningStrategyKinds.DEFAULT,
         getRendererFactory(),
     )
 
     /** Parameters: the marker name, the no-op target name. */
-    val DSL_MARKER_NOOP_TARGET by configurable2<Name, String>(KtExpression::class)
+    val DSL_MARKER_NOOP_TARGET by configurable2<Name, String>()
 
     /** Parameter: the marker name. */
-    val DSL_MARKER_WITHOUT_EXPLICIT_TARGETS by configurable1<Name>(KtClassOrObject::class, NAME_IDENTIFIER)
+    val DSL_MARKER_WITHOUT_EXPLICIT_TARGETS by configurable1<Name>(NAME_IDENTIFIER)
 
     /** Parameters: the marker name, the type position in words. */
-    val DSL_MARKER_NOOP_TYPE_POSITION by configurable2<Name, String>(KtAnnotationEntry::class)
+    val DSL_MARKER_NOOP_TYPE_POSITION by configurable2<Name, String>()
 
     override fun getRendererFactory(): BaseDiagnosticRendererFactory = WatchdogErrorMessages
 
@@ -210,45 +202,56 @@ object WatchdogDiagnostics : KtDiagnosticsContainer() {
         }
 
     private fun configurable0(
-        psiType: KClass<*>,
-        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
+        positioning: PositioningStrategyKind = PositioningStrategyKinds.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory0(name, severity, positioning, psiType, getRendererFactory())
+        KtDiagnosticFactory0(name, severity, positioning, getRendererFactory())
     }
 
     private fun <A> configurable1(
-        psiType: KClass<*>,
-        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
+        positioning: PositioningStrategyKind = PositioningStrategyKinds.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory1<A>(name, severity, positioning, psiType, getRendererFactory())
+        KtDiagnosticFactory1<A>(name, severity, positioning, getRendererFactory())
     }
 
     private fun <A, B> configurable2(
-        psiType: KClass<*>,
-        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
+        positioning: PositioningStrategyKind = PositioningStrategyKinds.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory2<A, B>(name, severity, positioning, psiType, getRendererFactory())
+        KtDiagnosticFactory2<A, B>(name, severity, positioning, getRendererFactory())
     }
 
     private fun <A, B, C> configurable3(
-        psiType: KClass<*>,
-        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
+        positioning: PositioningStrategyKind = PositioningStrategyKinds.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory3<A, B, C>(name, severity, positioning, psiType, getRendererFactory())
+        KtDiagnosticFactory3<A, B, C>(name, severity, positioning, getRendererFactory())
     }
 
     private fun <A, B, C, D> configurable4(
-        psiType: KClass<*>,
-        positioning: DiagnosticPositioning = DiagnosticPositioning.DEFAULT,
+        positioning: PositioningStrategyKind = PositioningStrategyKinds.DEFAULT,
         exemptionCoversEnclosingClass: Boolean = false,
     ) = configurableDiagnostic(exemptionCoversEnclosingClass) { name, severity ->
-        diagnosticFactory4<A, B, C, D>(name, severity, positioning, psiType, getRendererFactory())
+        KtDiagnosticFactory4<A, B, C, D>(name, severity, positioning, getRendererFactory())
     }
+
+    // Before Kotlin 2.5.20-dev-5653, a factory accepts only an element of its PSI type. A factory without the
+    // `psiType` argument has `KtElement` there, and a token isn't a `KtElement`.
+    @Suppress("DEPRECATION")
+    private fun <A, B, C, D> configurableOnToken4() =
+        configurableDiagnostic(exemptionCoversEnclosingClass = false) { name, severity ->
+            KtDiagnosticFactory4<A, B, C, D>(
+                name,
+                severity,
+                PositioningStrategyKinds.DEFAULT,
+                PSI_ELEMENT,
+                getRendererFactory(),
+            )
+        }
 }
+
+private val NAME_IDENTIFIER: PositioningStrategyKind get() = PositioningStrategyKinds.NAME_IDENTIFIER
 
 /**
  * `PsiElement`, for a diagnostic on a token. A class literal puts `com.intellij` in the bytecode,
