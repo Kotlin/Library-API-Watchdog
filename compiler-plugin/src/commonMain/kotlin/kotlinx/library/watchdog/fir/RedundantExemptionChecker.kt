@@ -608,6 +608,8 @@ internal class ExpectExemptionRedundancyChecker(
     }
 }
 
+internal expect val FirFunctionTypeRef.contextParameterTypeRefsCompat: List<FirTypeRef>
+
 private val EnclosingExemptionProbes.Probe.exempting: ExemptingChecker get() = checker as ExemptingChecker
 
 /** The outer context gets `dropDeclaration`, as in the diagnostics visitor. */
@@ -725,7 +727,7 @@ private fun FirDeclaration.exemptionCandidates(exemptions: Set<ClassId>): List<E
             collector.typeParameters(typeParameters)
             // An `actual` class can declare other supertypes, so the class identifies the position.
             superTypeRefs.forEach { collector.types(it, position = "supertype:${it.coneTypeOrNull?.fullyExpandedType()?.classId}") }
-            collector.parameters(contextParameters, "context")
+            collector.parameters(contextParametersCompat, "context")
         }
         is FirTypeAlias -> {
             collector.annotations(this, "declaration")
@@ -834,7 +836,7 @@ private class ExemptionCandidateCollector(
             is FirUserTypeRef -> written.qualifier.flatMap { part ->
                 part.typeArgumentList.typeArguments.map { (it as? FirTypeProjectionWithVariance)?.typeRef }
             }
-            is FirFunctionTypeRef -> listOf(written.receiverTypeRef) + written.contextParameterTypeRefs +
+            is FirFunctionTypeRef -> listOf(written.receiverTypeRef) + written.contextParameterTypeRefsCompat +
                     written.parameters.map { it.returnTypeRef } + written.returnTypeRef
             is FirIntersectionTypeRef -> listOf(written.leftType, written.rightType)
             else -> emptyList()

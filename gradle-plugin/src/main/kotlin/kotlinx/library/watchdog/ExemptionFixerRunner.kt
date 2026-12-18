@@ -1,14 +1,15 @@
 package kotlinx.library.watchdog
 
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import kotlin.io.path.CopyActionResult
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.copyToRecursively
+import kotlin.io.path.readText
 import org.gradle.api.GradleException
 import org.gradle.api.file.FileCollection
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.compiler.plugin.devkit.VersionResolution
 import org.jetbrains.kotlin.tooling.core.KotlinToolingVersion
-import java.nio.file.Path
 
 internal object ExemptionFixerRunner {
     fun run(
@@ -99,6 +100,7 @@ internal object ExemptionFixerRunner {
             .groupBy(keySelector = { it.substringBefore('=') }, valueTransform = { it.substringAfter('=') })
     }
 
+    @OptIn(ExperimentalPathApi::class)
     private fun unpackFixer(
         artifact: File,
         kotlinVersion: String,
@@ -108,38 +110,27 @@ internal object ExemptionFixerRunner {
         check(outputDirectory.mkdirs()) { "Can't create $outputDirectory" }
 
         val currentVersion = KotlinToolingVersion(kotlinVersion)
-        var selectedVersion: KotlinToolingVersion? = null
         val opened = VersionResolution.run {
             artifact.toPath().openDirectory { root ->
-                selectedVersion = mutableListOf<Path>().addOverlayAndDependencies(
-                    FIXER_MULTI_RELEASE_ID,
-                    root,
-                    currentVersion,
-                )
-                val version = selectedVersion ?: return@openDirectory
-                val source = root
-                    .resolve(PLUGIN_PATH)
-                    .resolve(FIXER_MULTI_RELEASE_ID)
-                    .resolve(VERSIONS_PATH)
-                    .resolve(version.toString())
-                Files.walk(source).use { paths ->
-                    paths.forEach { path ->
-                        val relativePath = source.relativize(path).toString()
-                        val destination = outputDirectory.toPath().resolve(relativePath)
-                        if (Files.isDirectory(path)) {
-                            Files.createDirectories(destination)
-                        } else {
-                            Files.copy(path, destination, StandardCopyOption.REPLACE_EXISTING)
+                val sources = buildList {
+                    addOverlayAndDependencies(
+                        FIXER_MULTI_RELEASE_ID,
+                        currentVersion,
+                        root
+                    ) { runCatching { it.readText() }.getOrNull()?.let(::listOf).orEmpty().asSequence() }
+                }
+                if (sources.isEmpty()) return@run false
+                sources.forEach { source ->
+                    source.copyToRecursively(outputDirectory.toPath(), followLinks = false) { src, dst ->
+                        when {
+                            dst.endsWith(PLUGIN_PATH) -> CopyActionResult.SKIP_SUBTREE
+                            else -> src.copyToIgnoringExistingDirectory(dst, followLinks = false)
                         }
                     }
                 }
             }
         }
-        if (!opened || selectedVersion == null) {
-            throw GradleException(
-                "The exempts fixer doesn't support Kotlin $kotlinVersion",
-            )
-        }
+        if (!opened) throw GradleException("The exempts fixer doesn't support Kotlin $kotlinVersion")
         return outputDirectory
     }
 

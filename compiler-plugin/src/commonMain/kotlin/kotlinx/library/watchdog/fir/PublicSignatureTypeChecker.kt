@@ -17,7 +17,6 @@ import org.jetbrains.kotlin.fir.declarations.FirTypeParameter
 import org.jetbrains.kotlin.fir.declarations.FirTypeParameterRef
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
-import org.jetbrains.kotlin.fir.declarations.isLegacyContextReceiver
 import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.utils.correspondingValueParameterFromPrimaryConstructor
 import org.jetbrains.kotlin.fir.declarations.utils.isActual
@@ -41,6 +40,8 @@ import org.jetbrains.kotlin.fir.types.type
 import org.jetbrains.kotlin.fir.types.upperBoundIfFlexible
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.Name
+
+internal expect val FirRegularClass.contextParametersCompat: List<FirValueParameter>
 
 /**
  * Finds a type in public signatures: return, receiver, parameter, and context parameter types,
@@ -221,7 +222,7 @@ internal abstract class PublicSignatureTypeChecker<Violation : Any>(
                 checkType(it, "supertypeOf", declaration.name, declaration.source)
             }
         }
-        declaration.contextParameters.forEach { checkParameter(it) }
+        declaration.contextParametersCompat.forEach { checkParameter(it) }
     }
 
     context(context: CheckerContext, reporter: DiagnosticReporter)
@@ -255,7 +256,7 @@ internal abstract class PublicSignatureTypeChecker<Violation : Any>(
 
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkParameter(parameter: FirValueParameter) {
-        if (parameter.isLegacyContextReceiver() || isParameterExempt(parameter.symbol)) return
+        if (parameter.isLegacyContextReceiver || isParameterExempt(parameter.symbol)) return
 
         val parameterType = parameter.returnTypeRef.coneType
         val violation = if (parameter.isVararg) {

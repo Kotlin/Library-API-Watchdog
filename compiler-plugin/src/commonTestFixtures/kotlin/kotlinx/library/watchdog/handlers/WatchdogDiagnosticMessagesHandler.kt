@@ -52,7 +52,7 @@ class WatchdogDiagnosticMessagesHandler(testServices: TestServices) : FirAnalysi
     }
 
     private class RenderedDiagnostic(diagnostic: KtDiagnostic, content: String) {
-        val offset: Int = diagnostic.firstRangeCompat.startOffset
+        val offset: Int = diagnostic.firstRangeCompat.start
         val name: String = diagnostic.factory.name
         val severity: String = diagnostic.severity.name.lowercase()
         val message: String = diagnostic.renderMessage()
@@ -85,4 +85,4 @@ class WatchdogDiagnosticMessagesHandler(testServices: TestServices) : FirAnalysi
     }
 }
 
-expect val KtDiagnostic.firstRangeCompat: TextRange
+expect val KtDiagnostic.firstRangeCompat: IntRange

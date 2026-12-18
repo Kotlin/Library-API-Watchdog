@@ -31,6 +31,7 @@ pluginDevKit {
     companionLibrary("library-api-watchdog-plugin-annotations")
 
     versionHierarchy {
+        split("2.5.20-dev-8237", "LegacyContextRemoval")
         val pathKlibVersion = KotlinToolingVersion("2.4.20-Beta2")
         pre(pathKlibVersion, "legacyKlib")
         post(pathKlibVersion, "pathKlib")
