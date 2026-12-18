@@ -17,6 +17,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.kotlin.compiler.plugin.devkit.VersionResolution.PLUGIN_PATH
+import org.jetbrains.kotlin.compiler.plugin.devkit.VersionResolution.VERSIONS_FILE
+import org.jetbrains.kotlin.compiler.plugin.devkit.VersionResolution.VERSIONS_PATH
 
 class ExemptionFixerRunnerTest {
     @get:Rule
@@ -189,8 +192,12 @@ class ExemptionFixerRunnerTest {
             writeText("Manifest-Version: 1.0\nKotlin-Compiler-Plugin-Multi-Release: true\n\n")
         }
         artifact.resolve(
-            "META-INF/kotlin/plugin/kotlinx.library.watchdog.fixer/versions/$overlayVersion",
+            "$PLUGIN_PATH/kotlinx.library.watchdog.fixer/$VERSIONS_PATH/$overlayVersion",
         ).mkdirs()
+        artifact.resolve("$PLUGIN_PATH/kotlinx.library.watchdog.fixer/$VERSIONS_FILE").apply {
+            parentFile.mkdirs()
+            writeText(overlayVersion)
+        }
         val artifactFiles = Proxy.newProxyInstance(
             FileCollection::class.java.classLoader,
             arrayOf(FileCollection::class.java),

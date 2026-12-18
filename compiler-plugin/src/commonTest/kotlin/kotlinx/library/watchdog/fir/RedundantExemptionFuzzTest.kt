@@ -273,8 +273,8 @@ internal class CollectingDiagnosticsHandler(testServices: TestServices) : FirAna
                             module = module.name,
                             file = file.name,
                             name = diagnostic.factory.name,
-                            start = diagnostic.firstRangeCompat.startOffset,
-                            end = diagnostic.firstRangeCompat.endOffset,
+                            start = diagnostic.firstRangeCompat.start,
+                            end = diagnostic.firstRangeCompat.endInclusive,
                             severity = diagnostic.severity,
                         )
                     )
