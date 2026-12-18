@@ -4,6 +4,8 @@
         <option name="testDataFiles">
             <array>
                 <option value="$PROJECT_DIR$/compiler-plugin/src/commonTest/data"/>
+                <option value="$PROJECT_DIR$/compiler-plugin/src/postJvmExposeBoxedTest/data"/>
+                <option value="$PROJECT_DIR$/compiler-plugin/src/postAllTargetPreservingArgumentsTest/data"/>
             </array>
         </option>
     </component>

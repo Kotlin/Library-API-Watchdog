@@ -1,11 +1,11 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirCallableDeclarationCheckerCompat
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory2
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirCallableDeclarationChecker
 import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.declarations.FirProperty
@@ -54,7 +54,7 @@ import org.jetbrains.kotlin.name.StandardClassIds
  */
 internal class InlineFunctionLogicChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirCallableDeclarationChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirCallableDeclarationCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyInlinedLogic)
     override val pairSide: PairSide = PairSide.ACTUAL
 

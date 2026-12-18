@@ -1,10 +1,10 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFileCheckerCompat
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFileChecker
 import org.jetbrains.kotlin.fir.declarations.DirectDeclarationsAccess
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirFile
@@ -18,7 +18,7 @@ import org.jetbrains.kotlin.name.ClassId
 /** Reports one time for each file, on the first Java-visible top-level callable. */
 internal class TopLevelJvmNameChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirFileChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirFileCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyDefaultFacadeName)
     override val pairSide: PairSide = PairSide.ACTUAL
 

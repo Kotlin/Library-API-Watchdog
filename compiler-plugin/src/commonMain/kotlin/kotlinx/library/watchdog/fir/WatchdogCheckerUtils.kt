@@ -3,13 +3,18 @@ package kotlinx.library.watchdog.fir
 import org.jetbrains.kotlin.KtFakeSourceElementKind
 import org.jetbrains.kotlin.KtRealSourceElementKind
 import org.jetbrains.kotlin.compiler.plugin.devkit.symbolCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.descriptors.Visibilities
 import org.jetbrains.kotlin.descriptors.annotations.AnnotationUseSiteTarget
+import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.fir.FirAnnotationContainer
+import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.SessionHolder
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
+import org.jetbrains.kotlin.fir.declarations.DirectDeclarationsAccess
+import org.jetbrains.kotlin.fir.declarations.FirAnonymousInitializer
 import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirConstructor
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
@@ -19,13 +24,13 @@ import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.declarations.FirProperty
 import org.jetbrains.kotlin.fir.declarations.FirPropertyAccessor
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
+import org.jetbrains.kotlin.fir.declarations.FirResolvePhase
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
 import org.jetbrains.kotlin.fir.declarations.extractEnumValueArgumentInfo
 import org.jetbrains.kotlin.fir.declarations.findArgumentByName
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
 import org.jetbrains.kotlin.fir.declarations.getStringArgument
 import org.jetbrains.kotlin.fir.declarations.hasAnnotation
-import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassLikeSymbol
 import org.jetbrains.kotlin.fir.declarations.utils.effectiveVisibility
@@ -41,6 +46,9 @@ import org.jetbrains.kotlin.fir.resolve.getContainingClassSymbol
 import org.jetbrains.kotlin.fir.resolve.providers.firProvider
 import org.jetbrains.kotlin.fir.resolve.toClassSymbol
 import org.jetbrains.kotlin.fir.resolve.transformers.publishedApiEffectiveVisibility
+import org.jetbrains.kotlin.fir.scopes.impl.declaredMemberScope
+import org.jetbrains.kotlin.fir.scopes.processAllCallables
+import org.jetbrains.kotlin.fir.scopes.processAllClassifiers
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.symbols.SymbolInternals
 import org.jetbrains.kotlin.fir.symbols.impl.FirBackingFieldSymbol
@@ -51,6 +59,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirFileSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol
+import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType
@@ -150,21 +159,21 @@ internal object WatchdogClassIds {
 }
 
 internal val CheckerContext.containingClassSymbol: FirClassSymbol<*>?
-    get() = containingDeclarations.lastOrNull() as? FirClassSymbol<*>
+    get() = containingDeclarationsCompat.lastOrNull() as? FirClassSymbol<*>
 
 /** A value parameter takes the status of its closest enclosing callable. */
 context(context: CheckerContext)
 internal fun FirDeclaration.isActualizedDeclaration(): Boolean =
     (this as? FirMemberDeclaration)?.isActual == true ||
             this is FirValueParameter &&
-            context.containingDeclarations.lastOrNull { it is FirCallableSymbol<*> }
+            context.containingDeclarationsCompat.lastOrNull { it is FirCallableSymbol<*> }
                 ?.let { (it as FirCallableSymbol<*>).isActual } == true
 
 /** A probe of an `actual` declaration runs with its `expect` class in the context, so the context doesn't count then. */
 context(context: CheckerContext)
 internal fun FirDeclaration.isExpectedDeclaration(): Boolean =
     (this as? FirMemberDeclaration)?.isExpect == true ||
-            !ExemptionProbe.probingActual && context.containingDeclarations.any { symbol ->
+            !ExemptionProbe.probingActual && context.containingDeclarationsCompat.any { symbol ->
                 when (symbol) {
                     is FirCallableSymbol<*> -> symbol.isExpect
                     is FirClassLikeSymbol<*> -> symbol.isExpect
@@ -243,7 +252,7 @@ internal fun FirValueParameterSymbol.hasExemptionOnParameterOrExpect(classId: Cl
 /** Whether an enclosing class carries [classId], on the `actual` or the matched `expect`. */
 context(context: CheckerContext)
 internal fun enclosingClassHasAnnotation(classId: ClassId): Boolean =
-    context.containingDeclarations.any {
+    context.containingDeclarationsCompat.any {
         it is FirClassSymbol<*> && it.hasAnnotationOnActualOrExpect(classId)
     }
 
@@ -313,8 +322,8 @@ private fun FirMemberDeclaration.passesApiFilters(): Boolean {
 context(context: CheckerContext)
 private fun FirMemberDeclaration.enclosingDeclarationsWithFile(): List<FirBasedSymbol<*>> {
     if (ExemptionProbe.probingActual) return symbol.enclosingDeclarationsOfSymbol()
-    val enclosing = context.containingDeclarations
-    val file = context.containingFileSymbol ?: return enclosing
+    val enclosing = context.containingDeclarationsCompat
+    val file = context.containingFileSymbolCompat ?: return enclosing
     return if (file in enclosing) enclosing else enclosing + file
 }
 
@@ -334,7 +343,7 @@ internal fun FirBasedSymbol<*>.enclosingDeclarationsOfSymbol(): List<FirBasedSym
 context(context: CheckerContext)
 private fun FirClassSymbol<*>.hasIncludedApiMember(filters: ConfiguredApiFilters): Boolean {
     var included = false
-    processAllDeclarations(context.session) { member ->
+    processAllDeclarationsCompat(context.session) { member ->
         if (!included && member is FirCallableSymbol<*> && member.isIncludedApiMember(filters)) included = true
     }
     return included
@@ -422,7 +431,7 @@ internal fun FirClassSymbol<*>.isValueClass(): Boolean =
  * A cyclic bound in erroneous code gives null.
  */
 context(context: CheckerContext)
-internal fun ConeKotlinType.erasedClassSymbol(): FirClassSymbol<*>? {
+internal fun ConeKotlinType.erasedClassSymbol(): FirClassSymbol<*>? = withSession {
     var type: ConeKotlinType = upperBoundIfFlexible()
     var visitedTypeParameters: MutableSet<FirTypeParameterSymbol>? = null
     while (type is ConeTypeParameterType) {
@@ -444,7 +453,7 @@ internal fun ConeKotlinType.erasedClassSymbol(): FirClassSymbol<*>? {
  * No lambda literal satisfies a `KFunction` type. A call can't pass a trailing lambda to a `vararg` parameter.
  */
 context(context: CheckerContext)
-internal fun FirValueParameterSymbol.acceptsTrailingLambda(): Boolean {
+internal fun FirValueParameterSymbol.acceptsTrailingLambda(): Boolean = withSession {
     if (isVararg) {
         return false
     }
@@ -474,27 +483,28 @@ private fun ConeKotlinType.typeParameterSymbolOrNull(): FirTypeParameterSymbol? 
 
 // A type parameter without a function bound accepts every value.
 context(context: CheckerContext)
-private fun FirTypeParameterSymbol.hasFunctionBounds(visited: MutableSet<FirTypeParameterSymbol>): Boolean {
-    if (!visited.add(this)) {
-        return false
-    }
-
-    return resolvedBounds.all { bound ->
-        val type = bound.coneType
-        val typeParameter = type.typeParameterSymbolOrNull()
-        if (typeParameter != null) {
-            return@all typeParameter.hasFunctionBounds(visited)
+private fun FirTypeParameterSymbol.hasFunctionBounds(visited: MutableSet<FirTypeParameterSymbol>): Boolean =
+    withSession {
+        if (!visited.add(this)) {
+            return false
         }
 
-        val expanded = (type as? ConeClassLikeType)?.fullyExpandedType() ?: return@all false
-        val functionTypeKind = expanded.functionTypeKind(context.session)
-        if (functionTypeKind != null) {
-            !functionTypeKind.isReflectType
-        } else {
-            expanded.classId == StandardClassIds.Function
+        return resolvedBounds.all { bound ->
+            val type = bound.coneType
+            val typeParameter = type.typeParameterSymbolOrNull()
+            if (typeParameter != null) {
+                return@all typeParameter.hasFunctionBounds(visited)
+            }
+
+            val expanded = (type as? ConeClassLikeType)?.fullyExpandedType() ?: return@all false
+            val functionTypeKind = expanded.functionTypeKind(context.session)
+            if (functionTypeKind != null) {
+                !functionTypeKind.isReflectType
+            } else {
+                expanded.classId == StandardClassIds.Function
+            }
         }
     }
-}
 
 /**
  * The name of the value class that mangles a JVM signature with this type, or null. The JVM
@@ -527,7 +537,10 @@ internal fun FirNamedFunction.mangledValueClassInSignature(): Name? =
 context(context: CheckerContext)
 internal fun FirCallableDeclaration.hasEffectiveJvmExposeBoxed(): Boolean =
     modality != Modality.OPEN && modality != Modality.ABSTRACT &&
-            hasAnnotationOnSelfOrEnclosingClass(JvmStandardClassIds.JVM_EXPOSE_BOXED_ANNOTATION_CLASS_ID)
+            hasAnnotationOnSelfOrEnclosingClass(JVM_EXPOSE_BOXED_ANNOTATION_CLASS_ID)
+
+private val JVM_EXPOSE_BOXED_ANNOTATION_FQ_NAME = FqName("kotlin.jvm.JvmExposeBoxed")
+private val JVM_EXPOSE_BOXED_ANNOTATION_CLASS_ID = ClassId.topLevel(JVM_EXPOSE_BOXED_ANNOTATION_FQ_NAME)
 
 /**
  * Whether Java sees a mangled name: a value class in the signature, and neither `@JvmName` nor an
@@ -648,3 +661,30 @@ internal fun FirAnnotation.unexplainedExemptionReason(): Name? {
 
     return reason
 }
+
+internal expect val CheckerContext.containingDeclarationsCompat: List<FirBasedSymbol<*>>
+
+internal expect val CheckerContext.containingFileSymbolCompat: FirFileSymbol?
+
+@Suppress("UnnecessaryOptInAnnotation")
+@OptIn(DirectDeclarationsAccess::class, SymbolInternals::class)
+internal fun FirClassSymbol<*>.processAllDeclarationsCompat(
+    session: FirSession,
+    memberRequiredPhase: FirResolvePhase = FirResolvePhase.STATUS,
+    processor: (FirBasedSymbol<*>) -> Unit
+) {
+    session.declaredMemberScope(this, memberRequiredPhase).let {
+        it.processAllClassifiers(processor)
+        it.processAllCallables(processor)
+        it.processDeclaredConstructors(processor)
+    }
+    fir.declarations.forEach {
+        if (it !is FirAnonymousInitializer) return@forEach
+        processor(it.symbol)
+    }
+}
+
+internal expect val FirCallableSymbol<*>.contextParameterSymbolsCompat: List<FirValueParameterSymbol>
+internal expect val FirCallableSymbol<*>.receiverParameterSymbolCompat: FirReceiverParameterSymbol?
+
+internal expect val KtDiagnostic.firstRangeCompat: IntRange

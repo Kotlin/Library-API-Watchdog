@@ -4,6 +4,9 @@ import java.io.File
 import org.jetbrains.kotlin.KtFakeSourceElementKind
 import org.jetbrains.kotlin.KtRealSourceElementKind
 import org.jetbrains.kotlin.KtSourceElement
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirTypeCheckerCompat
 import org.jetbrains.kotlin.compiler.plugin.devkit.delegatingDiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.DiagnosticContext
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
@@ -15,12 +18,8 @@ import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithParameters4
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithSource
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.type.FirTypeChecker
 import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
-import org.jetbrains.kotlin.fir.declarations.FirMemberDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
 import org.jetbrains.kotlin.fir.declarations.utils.isActual
@@ -58,8 +57,8 @@ class WatchdogDiagnosticsRecorder(private val outputFile: File) {
     fun record(diagnostic: KtDiagnostic, context: DiagnosticContext) {
         val element = (diagnostic as? KtDiagnosticWithSource)?.element ?: return
         val path = context.containingFilePath ?: return
-        val range = firstRange(diagnostic)
-        append(listOf(diagnostic.factoryName, path, element.startOffset, element.endOffset, range.first, range.second), parameters(diagnostic))
+        val range = diagnostic.firstRangeCompat
+        append(listOf(diagnostic.factoryName, path, element.startOffset, element.endOffset, range.start, range.endInclusive), parameters(diagnostic))
     }
 
     fun recordExpectActualPair(actualPath: String, actual: KtSourceElement, expectPath: String, expect: KtSourceElement) {
@@ -83,18 +82,6 @@ class WatchdogDiagnosticsRecorder(private val outputFile: File) {
         }
     }
 
-    /**
-     * The offsets of `KtDiagnosticWithSource.firstRange`. The getter puts
-     * `com.intellij.openapi.util.TextRange` into the bytecode, which links differently in the CLI
-     * and in `kotlin-compiler-embeddable`, so the recorder calls it through reflection.
-     */
-    private fun firstRange(diagnostic: KtDiagnosticWithSource): Pair<Int, Int> {
-        val range = FIRST_RANGE.invoke(diagnostic)
-        val start = range.javaClass.getMethod("getStartOffset").invoke(range) as Int
-        val end = range.javaClass.getMethod("getEndOffset").invoke(range) as Int
-        return start to end
-    }
-
     private fun parameters(diagnostic: KtDiagnostic): List<String> = when (diagnostic) {
         is KtDiagnosticWithParameters1<*> -> listOf(diagnostic.a)
         is KtDiagnosticWithParameters2<*, *> -> listOf(diagnostic.a, diagnostic.b)
@@ -114,15 +101,13 @@ class WatchdogDiagnosticsRecorder(private val outputFile: File) {
 
         /** The sessions of a compilation share the output file. */
         private val APPEND_LOCK = Any()
-
-        private val FIRST_RANGE = KtDiagnosticWithSource::class.java.getMethod("getFirstRange")
     }
 }
 
 internal class RecordingDeclarationChecker<D : FirDeclaration>(
-    private val delegate: FirDeclarationChecker<D>,
+    private val delegate: FirDeclarationCheckerCompat<D>,
     private val recorder: WatchdogDiagnosticsRecorder,
-) : FirDeclarationChecker<D>(delegate.mppKind) {
+) : FirDeclarationCheckerCompat<D>(delegate.mppKind) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: D) {
         val recording = recordingDiagnosticReporter(reporter, recorder)
@@ -131,9 +116,9 @@ internal class RecordingDeclarationChecker<D : FirDeclaration>(
 }
 
 internal class RecordingTypeChecker<T : FirTypeRef>(
-    private val delegate: FirTypeChecker<T>,
+    private val delegate: FirTypeCheckerCompat<T>,
     private val recorder: WatchdogDiagnosticsRecorder,
-) : FirTypeChecker<T>(delegate.mppKind) {
+) : FirTypeCheckerCompat<T>(delegate.mppKind) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(typeRef: T) {
         val recording = recordingDiagnosticReporter(reporter, recorder)
@@ -161,7 +146,7 @@ internal fun recordingDiagnosticReporter(
  */
 internal class ExpectActualPairRecorder(
     private val recorder: WatchdogDiagnosticsRecorder,
-) : FirBasicDeclarationChecker(MppCheckerKind.Common) {
+) : FirBasicDeclarationCheckerCompat(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: FirDeclaration) {
         if (declaration !is FirRegularClass && declaration !is FirCallableDeclaration) return

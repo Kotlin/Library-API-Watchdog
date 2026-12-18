@@ -1,6 +1,7 @@
 package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtSourceElement
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
@@ -33,14 +34,14 @@ internal class InternalApiTypeExposureChecker(
     override fun ConeKotlinType.typeBeforeClassifier(): ConeKotlinType? = abbreviatedType
 
     context(context: CheckerContext)
-    override fun ConeKotlinType.violatingClassifier(): InternalApiExposure? {
+    override fun ConeKotlinType.violatingClassifier(): InternalApiExposure? = withSession {
         val symbol = (this as? ConeClassLikeType)?.lookupTag?.toSymbol()
         return symbol?.internalApiExposure()
     }
 
     /** An unmarked alias can expand to an internal API type. */
     context(context: CheckerContext)
-    override fun ConeKotlinType.typeAfterClassifier(): ConeKotlinType? {
+    override fun ConeKotlinType.typeAfterClassifier(): ConeKotlinType? = withSession {
         val symbol = (this as? ConeClassLikeType)?.lookupTag?.toSymbol()
         return if (symbol is FirTypeAliasSymbol) fullyExpandedType() else null
     }

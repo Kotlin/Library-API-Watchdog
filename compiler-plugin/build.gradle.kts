@@ -50,13 +50,16 @@ pluginDevKit {
             it < KotlinToolingVersion("2.2.20-dev-6624") || it == KotlinToolingVersion("2.2.20-Beta1")
         }
         // `pre`: `getChild` takes `IElementType` values. `post`: it takes syntax ids and a `FirSyntaxComponent` context.
-        split("SyntaxComponent") {
-            it < KotlinToolingVersion("2.5.20-dev-5318")
-        }
+        split("2.5.20-dev-5318", "SyntaxComponent")
         // `pre`: a SAM conversion is a `FirSamConversionExpression`. `post`: it is a `FirFunctionTypeConversionExpression`.
         split("FunctionTypeConversion") {
             it < KotlinToolingVersion("2.4.0-Beta2")
         }
+        splitDev(2, 2, 20)
+        split("2.2.20-dev-3262", "RootDiagnosticRendererFactory")
+        split("2.2.0-Beta2", "JvmExposeBoxed")
+        split("2.2.0-dev-9327", "CallableSymbols")
+        post("2.2.0-dev-6429", "postAllTargetPreservingArguments") // KT-75195
     }
 }
 

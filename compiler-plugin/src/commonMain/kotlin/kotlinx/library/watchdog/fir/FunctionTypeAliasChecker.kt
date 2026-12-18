@@ -1,10 +1,10 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirTypeAliasCheckerCompat
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirTypeAliasChecker
 import org.jetbrains.kotlin.fir.declarations.FirTypeAlias
 import org.jetbrains.kotlin.fir.types.coneType
 import org.jetbrains.kotlin.fir.types.functionTypeKind
@@ -12,7 +12,7 @@ import org.jetbrains.kotlin.name.ClassId
 
 internal class FunctionTypeAliasChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirTypeAliasChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirTypeAliasCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyFunctionTypeAlias)
     override val pairSide: PairSide = PairSide.EXPECT
 
