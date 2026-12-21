@@ -274,9 +274,9 @@ requests since the previous release tag. The title of a pull request is its chan
 | Dependency updates | `dependencies` | The pull requests of Renovate and of the Dev kit update workflow. |
 | Build, tests, and CI | None | Every other pull request. |
 
-The [Pull request labels](.github/workflows/pull-request-labels.yml) workflow adds the first three labels by the
-changed files of a pull request ([.github/labeler.yml](.github/labeler.yml)). It doesn't remove a label. To move a pull
-request into another category, add a label by hand:
+After the merge of a pull request, the [Pull request labels](.github/workflows/pull-request-labels.yml) workflow adds
+the first three labels by the changed files ([.github/labeler.yml](.github/labeler.yml)). It doesn't remove a label. To
+move a pull request into another category, add a label by hand:
 
 - A pull request with `dependencies` is a dependency update.
 - Without `dependencies`, the pull request is in the first category of the table that has one of its labels.
