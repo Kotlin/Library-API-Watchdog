@@ -10,7 +10,6 @@ import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirFunction
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
-import org.jetbrains.kotlin.fir.declarations.isLegacyContextReceiver
 import org.jetbrains.kotlin.fir.declarations.utils.isOverride
 import org.jetbrains.kotlin.fir.resolve.fullyExpandedType
 import org.jetbrains.kotlin.fir.types.ConeKotlinType
@@ -55,7 +54,7 @@ internal class BooleanParameterChecker(
         declaration: FirNamedFunction,
         factory: KtDiagnosticFactory2<Name, Name>,
     ) {
-        if (parameter.isLegacyContextReceiver() || parameter.isExempt()) return
+        if (parameter.isLegacyContextReceiver || parameter.isExempt()) return
         if (parameter.declaredType().classId != StandardClassIds.Boolean) return
 
         reporter.reportOn(
@@ -81,3 +80,5 @@ internal class BooleanParameterChecker(
     private fun FirDeclaration.isExempt(): Boolean =
         hasExemption(WatchdogClassIds.IntentionallyBooleanParameter)
 }
+
+internal expect val FirValueParameter.isLegacyContextReceiver: Boolean
