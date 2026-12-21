@@ -98,7 +98,7 @@ npm run build                       # the site build, fails on a broken link or 
   erasure removes it. So a custom positioning strategy is impossible: its `mark` override never binds in the
   embeddable compiler, and the default strategy marks the whole declaration. A checker reports on a child source
   element from `KtSourceElement.childToken` of `FirApiCompat.kt` instead.
-- The compiler plugin compiles against every Kotlin version from `kotlinCliMin` (2.2.20). `FirApiCompat.kt` declares
+- The compiler plugin compiles against every Kotlin version from `kotlinCliMin` (2.2.0). `FirApiCompat.kt` declares
   each API that differs between the versions as an `expect`. The `actual` declarations are in the source sets of
   `versionHierarchy` in `compiler-plugin/build.gradle.kts` (`pre2320DevMain`, `post23DevMain`, ...).
 - An IDE build (`2.3.20-ij253-119`) or a dev build of a version has only a part of the compiler API of the release.

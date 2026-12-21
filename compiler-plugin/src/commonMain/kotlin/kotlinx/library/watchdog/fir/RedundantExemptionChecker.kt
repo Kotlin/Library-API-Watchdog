@@ -2,7 +2,14 @@ package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtFakeSourceElementKind
 import org.jetbrains.kotlin.KtRealSourceElementKind
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirCallableDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirClassCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFunctionCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirTypeAliasCheckerCompat
 import org.jetbrains.kotlin.compiler.plugin.devkit.delegatingDiagnosticReporter
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.descriptors.annotations.AnnotationUseSiteTarget
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
@@ -14,12 +21,6 @@ import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContextForProvider
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirCallableDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirClassChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirTypeAliasChecker
 import org.jetbrains.kotlin.fir.declarations.DirectDeclarationsAccess
 import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirClass
@@ -40,7 +41,6 @@ import org.jetbrains.kotlin.fir.declarations.FirTypeParameter
 import org.jetbrains.kotlin.fir.declarations.FirTypeParameterRef
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
-import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
 import org.jetbrains.kotlin.fir.declarations.utils.correspondingValueParameterFromPrimaryConstructor
 import org.jetbrains.kotlin.fir.declarations.utils.isActual
@@ -110,9 +110,9 @@ internal interface ExemptingChecker {
  * A cache across visits can hold FIR declarations and their sessions on IDE pooled threads.
  */
 internal class RedundantExemptionProbingChecker<D : FirDeclaration>(
-    private val delegates: List<FirDeclarationChecker<D>>,
+    private val delegates: List<FirDeclarationCheckerCompat<D>>,
     private val disabled: List<ExemptingChecker> = emptyList(),
-) : FirDeclarationChecker<D>(delegates.firstOrNull()?.mppKind ?: MppCheckerKind.Common) {
+) : FirDeclarationCheckerCompat<D>(delegates.firstOrNull()?.mppKind ?: MppCheckerKind.Common) {
     init {
         require(delegates.all { it is ExemptingChecker && it.mppKind == mppKind }) {
             "Every delegate is an ExemptingChecker of the same MppCheckerKind"
@@ -129,7 +129,7 @@ internal class RedundantExemptionProbingChecker<D : FirDeclaration>(
         if (candidates.isEmpty()) return
         val origins = declaration.expectOrigins()
 
-        val baselines = HashMap<FirDeclarationChecker<D>, Set<ReportedDiagnosticKey>>()
+        val baselines = HashMap<FirDeclarationCheckerCompat<D>, Set<ReportedDiagnosticKey>>()
         for (candidate in candidates) {
             if (origins.any { it.originalsOf(candidate).isNotEmpty() }) continue
             val readers = delegates.filter { candidate.isReadBy(it as ExemptingChecker, declaration) }
@@ -205,21 +205,21 @@ private fun FirDeclaration.matchedExpect(): FirDeclaration? {
 
 /** The member checkers that read a class-level exemption, by exemption. */
 internal class EnclosingExemptionProbes(
-    basicCheckers: Collection<FirBasicDeclarationChecker>,
-    functionCheckers: Collection<FirFunctionChecker>,
-    callableCheckers: Collection<FirCallableDeclarationChecker>,
+    basicCheckers: Collection<FirBasicDeclarationCheckerCompat>,
+    functionCheckers: Collection<FirFunctionCheckerCompat>,
+    callableCheckers: Collection<FirCallableDeclarationCheckerCompat>,
     disabled: Collection<ExemptingChecker>,
 ) {
-    class Probe(val checker: FirDeclarationChecker<FirDeclaration>, val accepts: (FirDeclaration) -> Boolean)
+    class Probe(val checker: FirDeclarationCheckerCompat<FirDeclaration>, val accepts: (FirDeclaration) -> Boolean)
 
     class ClassExemption(val annotation: FirAnnotation, val classId: ClassId, val probes: List<Probe>)
 
     private val probesByExemption: Map<ClassId, List<Probe>> = buildMap<ClassId, MutableList<Probe>> {
-        fun <D : FirDeclaration> register(checkers: Collection<FirDeclarationChecker<D>>, accepts: (FirDeclaration) -> Boolean) {
+        fun <D : FirDeclaration> register(checkers: Collection<FirDeclarationCheckerCompat<D>>, accepts: (FirDeclaration) -> Boolean) {
             for (checker in checkers) {
                 val exemptions = (checker as? ExemptingChecker)?.enclosingClassExemptions ?: continue
                 @Suppress("UNCHECKED_CAST")
-                val probe = Probe(checker as FirDeclarationChecker<FirDeclaration>, accepts)
+                val probe = Probe(checker as FirDeclarationCheckerCompat<FirDeclaration>, accepts)
                 exemptions.forEach { getOrPut(it) { mutableListOf() }.add(probe) }
             }
         }
@@ -307,7 +307,7 @@ internal class EnclosingExemptionProbes(
 /** Class checkers run before member checkers, so this checker probes members itself. */
 internal class EnclosingExemptionRedundancyChecker(
     private val probes: EnclosingExemptionProbes,
-) : FirClassChecker(MppCheckerKind.Common) {
+) : FirClassCheckerCompat(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: FirClass) {
         if (probes.isEmpty || declaration !is FirRegularClass) return
@@ -342,24 +342,24 @@ internal class EnclosingExemptionRedundancyChecker(
  * this checker doesn't judge, because their check doesn't run in the module.
  */
 internal class ExpectExemptionRedundancyChecker(
-    basicCheckers: Collection<FirBasicDeclarationChecker>,
-    functionCheckers: Collection<FirFunctionChecker>,
-    callableCheckers: Collection<FirCallableDeclarationChecker>,
-    classCheckers: Collection<FirClassChecker>,
-    typeAliasCheckers: Collection<FirTypeAliasChecker>,
+    basicCheckers: Collection<FirBasicDeclarationCheckerCompat>,
+    functionCheckers: Collection<FirFunctionCheckerCompat>,
+    callableCheckers: Collection<FirCallableDeclarationCheckerCompat>,
+    classCheckers: Collection<FirClassCheckerCompat>,
+    typeAliasCheckers: Collection<FirTypeAliasCheckerCompat>,
     private val disabled: Collection<ExemptingChecker>,
     private val enclosing: EnclosingExemptionProbes,
     private val recorder: WatchdogDiagnosticsRecorder? = null,
     private val scopeOf: (FirModuleData) -> CheckScope = { CheckScope.ALL },
     private val platformOnly: (ExemptingChecker) -> Boolean = { false },
     private val unjudged: (FirModuleData) -> Set<ClassId> = { emptySet() },
-) : FirBasicDeclarationChecker(MppCheckerKind.Platform) {
+) : FirBasicDeclarationCheckerCompat(MppCheckerKind.Platform) {
     private val probes: List<EnclosingExemptionProbes.Probe> = buildList {
-        fun <D : FirDeclaration> register(checkers: Collection<FirDeclarationChecker<D>>, accepts: (FirDeclaration) -> Boolean) {
+        fun <D : FirDeclaration> register(checkers: Collection<FirDeclarationCheckerCompat<D>>, accepts: (FirDeclaration) -> Boolean) {
             for (checker in checkers) {
                 if (checker !is ExemptingChecker) continue
                 @Suppress("UNCHECKED_CAST")
-                add(EnclosingExemptionProbes.Probe(checker as FirDeclarationChecker<FirDeclaration>, accepts))
+                add(EnclosingExemptionProbes.Probe(checker as FirDeclarationCheckerCompat<FirDeclaration>, accepts))
             }
         }
         register(basicCheckers) { true }
@@ -520,7 +520,7 @@ internal class ExpectExemptionRedundancyChecker(
     /** Whether [actual] needs [candidate] from its `expect` when its own copies of the exemption are gone. */
     @OptIn(SymbolInternals::class)
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun FirDeclarationChecker<FirDeclaration>.needsOnActual(actual: FirDeclaration, candidate: ExemptionCandidate): Boolean {
+    private fun FirDeclarationCheckerCompat<FirDeclaration>.needsOnActual(actual: FirDeclaration, candidate: ExemptionCandidate): Boolean {
         actual.symbol.lazyResolveToPhase(FirResolvePhase.BODY_RESOLVE)
         val ignored = buildList {
             add(candidate.annotation)
@@ -633,7 +633,7 @@ private fun KtDiagnostic.key(): ReportedDiagnosticKey {
 }
 
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun <D : FirDeclaration> FirDeclarationChecker<D>.probedDiagnostics(
+private fun <D : FirDeclaration> FirDeclarationCheckerCompat<D>.probedDiagnostics(
     declaration: D,
     ignored: List<FirAnnotation> = emptyList(),
     ignoredEverywhere: Set<ClassId> = emptySet(),
@@ -651,7 +651,7 @@ private fun <D : FirDeclaration> FirDeclarationChecker<D>.probedDiagnostics(
 
 /** Whether this checker reports less on [declaration] without [candidate] and the candidates it covers. */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun <D : FirDeclaration> FirDeclarationChecker<D>.needs(
+private fun <D : FirDeclaration> FirDeclarationCheckerCompat<D>.needs(
     declaration: D,
     candidate: ExemptionCandidate,
     candidates: List<ExemptionCandidate>,
@@ -718,7 +718,7 @@ private val allExemptions: Set<ClassId> =
 private val constructorParameterExemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyBooleanParameter)
 
 context(context: CheckerContext)
-private fun FirDeclaration.exemptionCandidates(exemptions: Set<ClassId>): List<ExemptionCandidate> {
+private fun FirDeclaration.exemptionCandidates(exemptions: Set<ClassId>): List<ExemptionCandidate> = withSession {
     val collector = ExemptionCandidateCollector(context.session, exemptions, fromLibrary = source == null)
     when (this) {
         is FirFile -> collector.annotations(this, "file")
@@ -780,7 +780,7 @@ private fun FirDeclaration.exemptionCandidates(exemptions: Set<ClassId>): List<E
 context(context: CheckerContext)
 private fun propertyParameterSymbols(constructor: FirConstructor): Set<FirValueParameterSymbol> {
     val result = hashSetOf<FirValueParameterSymbol>()
-    (constructor.getContainingClassSymbol() as? FirClassSymbol<*>)?.processAllDeclarations(context.session) { member ->
+    (constructor.getContainingClassSymbol() as? FirClassSymbol<*>)?.processAllDeclarationsCompat(context.session) { member ->
         if (member is FirPropertySymbol) {
             member.correspondingValueParameterFromPrimaryConstructor?.let(result::add)
         }

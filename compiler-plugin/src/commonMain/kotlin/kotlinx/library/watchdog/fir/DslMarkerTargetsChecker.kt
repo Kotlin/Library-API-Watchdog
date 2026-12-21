@@ -1,13 +1,13 @@
 package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtRealSourceElementKind
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirClassCheckerCompat
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.annotations.KotlinTarget
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirClassChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.getTargetAnnotation
 import org.jetbrains.kotlin.fir.declarations.FirClass
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
@@ -21,7 +21,7 @@ import org.jetbrains.kotlin.name.ClassId
 /** Checks every visibility, because a marker on a private annotation class doesn't have any effect either. */
 internal class DslMarkerTargetsChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirClassChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirClassCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyWrongDslMarkerTargetsForBackwardsCompatibility)
     override val pairSide: PairSide = PairSide.EXPECT
 

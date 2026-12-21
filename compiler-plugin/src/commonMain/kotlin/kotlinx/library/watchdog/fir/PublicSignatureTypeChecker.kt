@@ -1,10 +1,11 @@
 package kotlinx.library.watchdog.fir
 
 import org.jetbrains.kotlin.KtSourceElement
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
 import org.jetbrains.kotlin.fir.declarations.FirConstructor
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirMemberDeclaration
@@ -17,7 +18,6 @@ import org.jetbrains.kotlin.fir.declarations.FirTypeParameter
 import org.jetbrains.kotlin.fir.declarations.FirTypeParameterRef
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
 import org.jetbrains.kotlin.fir.declarations.getSingleMatchedExpectForActualOrNull
-import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.utils.correspondingValueParameterFromPrimaryConstructor
 import org.jetbrains.kotlin.fir.declarations.utils.isActual
 import org.jetbrains.kotlin.fir.declarations.utils.isOverride
@@ -55,7 +55,7 @@ internal abstract class PublicSignatureTypeChecker<Violation : Any>(
     private val checkTypeAliases: Boolean = true,
     private val skipOverrides: Boolean = false,
     private val exemption: ClassId? = null,
-) : FirBasicDeclarationChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirBasicDeclarationCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOfNotNull(exemption)
     override val pairSide: PairSide = PairSide.EXPECT
     override val actualClassReadsExpectClassExemption: Boolean get() = checkClassSupertypes
@@ -112,8 +112,9 @@ internal abstract class PublicSignatureTypeChecker<Violation : Any>(
     protected open fun ConeKotlinType.typeBeforeClassifier(): ConeKotlinType? = null
 
     context(context: CheckerContext)
-    protected open fun ConeKotlinType.classifierType(): ConeKotlinType =
+    protected open fun ConeKotlinType.classifierType(): ConeKotlinType = withSession {
         if (this is ConeClassLikeType) fullyExpandedType() else this
+    }
 
     context(context: CheckerContext)
     protected open fun ConeKotlinType.typeAfterClassifier(): ConeKotlinType? = null
@@ -194,7 +195,7 @@ internal abstract class PublicSignatureTypeChecker<Violation : Any>(
         // The property of a val/var parameter reports the parameter type.
         var propertyParameters: MutableSet<FirValueParameterSymbol>? = null
         if (declaration.isPrimary) {
-            context.containingClassSymbol?.processAllDeclarations(context.session) { member ->
+            context.containingClassSymbol?.processAllDeclarationsCompat(context.session) { member ->
                 if (member is FirPropertySymbol) {
                     member.correspondingValueParameterFromPrimaryConstructor
                         ?.let { parameter ->
@@ -226,7 +227,7 @@ internal abstract class PublicSignatureTypeChecker<Violation : Any>(
     }
 
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkActualSupertypes(declaration: FirRegularClass) {
+    private fun checkActualSupertypes(declaration: FirRegularClass): Unit = withSession {
         if (!checkClassSupertypes || !shouldCheck(declaration)) return
 
         val expect = declaration.symbol.getSingleMatchedExpectForActualOrNull() as? FirClassSymbol<*>

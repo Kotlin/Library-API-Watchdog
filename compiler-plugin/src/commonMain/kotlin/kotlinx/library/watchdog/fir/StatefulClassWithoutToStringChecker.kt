@@ -1,17 +1,16 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirClassCheckerCompat
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory3
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirClassChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.unsubstitutedScope
 import org.jetbrains.kotlin.fir.containingClassLookupTag
 import org.jetbrains.kotlin.fir.declarations.FirClass
 import org.jetbrains.kotlin.fir.declarations.FirRegularClass
-import org.jetbrains.kotlin.fir.declarations.processAllDeclarations
 import org.jetbrains.kotlin.fir.declarations.utils.hasBackingField
 import org.jetbrains.kotlin.fir.declarations.utils.isData
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol
@@ -26,7 +25,7 @@ import org.jetbrains.kotlin.util.OperatorNameConventions
 
 internal class StatefulClassWithoutGeneratedMembersChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirClassChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirClassCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyWithoutEquals, WatchdogClassIds.IntentionallyWithoutHashCode, WatchdogClassIds.IntentionallyWithoutToString, WatchdogClassIds.IntentionallyWithoutEqualsHashCodeOrToString)
     override val pairSide: PairSide = PairSide.ACTUAL
 
@@ -44,7 +43,7 @@ internal class StatefulClassWithoutGeneratedMembersChecker(
         }
 
         var stateful = false
-        declaration.symbol.processAllDeclarations(context.session) { member ->
+        declaration.symbol.processAllDeclarationsCompat(context.session) { member ->
             if (member is FirPropertySymbol && member.hasBackingField && !member.hasDelegate) {
                 stateful = true
             }
@@ -111,7 +110,7 @@ internal class StatefulClassWithoutGeneratedMembersChecker(
     context(context: CheckerContext)
     private fun FirRegularClass.provides(member: GeneratedMember): Boolean {
         var provided = false
-        unsubstitutedScope().processFunctionsByName(member.functionName) { function ->
+        symbol.unsubstitutedScope(context).processFunctionsByName(member.functionName) { function ->
             val original = function.unwrapFakeOverrides()
             if (original.containingClassLookupTag()?.classId != StandardClassIds.Any &&
                 original.hasSignatureOf(member)
@@ -123,7 +122,7 @@ internal class StatefulClassWithoutGeneratedMembersChecker(
     }
 
     private fun FirNamedFunctionSymbol.hasSignatureOf(member: GeneratedMember): Boolean {
-        if (contextParameterSymbols.isNotEmpty() || receiverParameterSymbol != null) return false
+        if (contextParameterSymbolsCompat.isNotEmpty() || receiverParameterSymbolCompat != null) return false
         val parameters = valueParameterSymbols
         return when (member) {
             GeneratedMember.EQUALS ->

@@ -154,6 +154,10 @@ class WatchdogProjectTest {
     fun `Poko-generated members satisfy the stateful class checks`() {
         val pokoVersion = pokoVersionFor(TEST_COMPILER_VERSION.toKotlinVersion())
         assumeTrue("No Poko release supports Kotlin $TEST_COMPILER_VERSION", pokoVersion != null)
+        assumeTrue(
+            "IndependentFunctionsSupport was added in Poko 0.20.1",
+            TEST_COMPILER_VERSION.toKotlinVersion() >= KotlinVersion(2, 2, 20),
+        )
         val project = jvmProject {
             plugins(
                 KotlinPlugins.jvm("$TEST_COMPILER_VERSION"),
@@ -1056,6 +1060,7 @@ class WatchdogProjectTest {
         kotlin >= KotlinVersion(2, 3, 20) -> "0.22.1"
         kotlin >= KotlinVersion(2, 3) -> "0.21.3"
         kotlin >= KotlinVersion(2, 2, 20) -> "0.20.2"
+        kotlin >= KotlinVersion(2, 2) -> "0.19.3"
         else -> null
     }
 

@@ -30,15 +30,15 @@ import kotlinx.library.watchdog.fir.StatefulClassWithoutGeneratedMembersChecker
 import kotlinx.library.watchdog.fir.TopLevelJvmNameChecker
 import kotlinx.library.watchdog.fir.UndocumentedApiChecker
 import kotlinx.library.watchdog.fir.WatchdogDiagnosticSeverities
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirBasicDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirCallableDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirClassCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirDeclarationCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFileCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFunctionCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirTypeAliasCheckerCompat
 import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.DeclarationCheckers
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirBasicDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirCallableDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirClassChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirDeclarationChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFileChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirTypeAliasChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.type.FirResolvedTypeRefChecker
 import org.jetbrains.kotlin.fir.analysis.checkers.type.TypeCheckers
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
@@ -57,8 +57,21 @@ internal class CheckerSubject(
     val createCheckers: (environment: CheckerEnvironment) -> IsolatedCheckers,
 )
 
+internal abstract class DeclarationCheckersCompat : DeclarationCheckers() {
+    override val classCheckers: Set<FirClassCheckerCompat> = setOf()
+    override val basicDeclarationCheckers: Set<FirBasicDeclarationCheckerCompat> = setOf()
+    override val functionCheckers: Set<FirFunctionCheckerCompat> = setOf()
+    override val fileCheckers: Set<FirFileCheckerCompat> = setOf()
+    override val typeAliasCheckers: Set<FirTypeAliasCheckerCompat> = setOf()
+    override val callableDeclarationCheckers: Set<FirCallableDeclarationCheckerCompat> = setOf()
+
+    companion object {
+        val EMPTY: DeclarationCheckersCompat = object : DeclarationCheckersCompat() {}
+    }
+}
+
 internal class IsolatedCheckers(
-    val declarations: DeclarationCheckers = DeclarationCheckers.EMPTY,
+    val declarations: DeclarationCheckersCompat = DeclarationCheckersCompat.EMPTY,
     val types: TypeCheckers = TypeCheckers.EMPTY,
 )
 
@@ -103,8 +116,8 @@ internal object CheckerSubjects {
         },
         CheckerSubject("ExemptionExplanationChecker", emptyList()) {
             IsolatedCheckers(
-                declarations = object : DeclarationCheckers() {
-                    override val basicDeclarationCheckers: Set<FirBasicDeclarationChecker> =
+                declarations = object : DeclarationCheckersCompat() {
+                    override val basicDeclarationCheckers: Set<FirBasicDeclarationCheckerCompat> =
                         setOf(ExemptionExplanationChecker.declarationChecker)
                 },
                 types = object : TypeCheckers() {
@@ -197,17 +210,17 @@ internal object CheckerSubjects {
 
     private fun exemptingCheckers(environment: CheckerEnvironment): IsolatedCheckers {
         val created = all.filter { it.name !in exemptionSubjects }.map { it.createCheckers(environment).declarations }
-        fun <C : Any> exempting(select: (DeclarationCheckers) -> Set<C>): Set<C> =
+        fun <C : Any> exempting(select: (DeclarationCheckersCompat) -> Set<C>): Set<C> =
             created.flatMapTo(linkedSetOf()) { checkers -> select(checkers).filter { it is ExemptingChecker } }
         return IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val classCheckers: Set<FirClassChecker> = exempting { it.classCheckers }
-                override val basicDeclarationCheckers: Set<FirBasicDeclarationChecker> =
+            declarations = object : DeclarationCheckersCompat() {
+                override val classCheckers: Set<FirClassCheckerCompat> = exempting { it.classCheckers }
+                override val basicDeclarationCheckers: Set<FirBasicDeclarationCheckerCompat> =
                     exempting { it.basicDeclarationCheckers }
-                override val functionCheckers: Set<FirFunctionChecker> = exempting { it.functionCheckers }
-                override val fileCheckers: Set<FirFileChecker> = exempting { it.fileCheckers }
-                override val typeAliasCheckers: Set<FirTypeAliasChecker> = exempting { it.typeAliasCheckers }
-                override val callableDeclarationCheckers: Set<FirCallableDeclarationChecker> =
+                override val functionCheckers: Set<FirFunctionCheckerCompat> = exempting { it.functionCheckers }
+                override val fileCheckers: Set<FirFileCheckerCompat> = exempting { it.fileCheckers }
+                override val typeAliasCheckers: Set<FirTypeAliasCheckerCompat> = exempting { it.typeAliasCheckers }
+                override val callableDeclarationCheckers: Set<FirCallableDeclarationCheckerCompat> =
                     exempting { it.callableDeclarationCheckers }
             },
         )
@@ -231,18 +244,18 @@ internal object CheckerSubjects {
             disabled = emptyList(),
             enclosing = enclosingProbes,
         )
-        fun <D : FirDeclaration> Set<FirDeclarationChecker<D>>.probed(): Set<FirDeclarationChecker<D>> =
+        fun <D : FirDeclaration> Set<FirDeclarationCheckerCompat<D>>.probed(): Set<FirDeclarationCheckerCompat<D>> =
             if (isEmpty()) emptySet() else setOf(RedundantExemptionProbingChecker(toList()))
         return IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val classCheckers: Set<FirClassChecker> =
+            declarations = object : DeclarationCheckersCompat() {
+                override val classCheckers: Set<FirClassCheckerCompat> =
                     source.classCheckers.probed() + EnclosingExemptionRedundancyChecker(enclosingProbes)
-                override val basicDeclarationCheckers: Set<FirBasicDeclarationChecker> =
+                override val basicDeclarationCheckers: Set<FirBasicDeclarationCheckerCompat> =
                     source.basicDeclarationCheckers.probed() + expectChecker
-                override val functionCheckers: Set<FirFunctionChecker> = source.functionCheckers.probed()
-                override val fileCheckers: Set<FirFileChecker> = source.fileCheckers.probed()
-                override val typeAliasCheckers: Set<FirTypeAliasChecker> = source.typeAliasCheckers.probed()
-                override val callableDeclarationCheckers: Set<FirCallableDeclarationChecker> =
+                override val functionCheckers: Set<FirFunctionCheckerCompat> = source.functionCheckers.probed()
+                override val fileCheckers: Set<FirFileCheckerCompat> = source.fileCheckers.probed()
+                override val typeAliasCheckers: Set<FirTypeAliasCheckerCompat> = source.typeAliasCheckers.probed()
+                override val callableDeclarationCheckers: Set<FirCallableDeclarationCheckerCompat> =
                     source.callableDeclarationCheckers.probed()
             },
         )
@@ -252,45 +265,45 @@ internal object CheckerSubjects {
 
     val emptyCheckers: IsolatedCheckers = IsolatedCheckers()
 
-    private fun ofClass(checker: FirClassChecker): IsolatedCheckers =
+    private fun ofClass(checker: FirClassCheckerCompat): IsolatedCheckers =
         IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val classCheckers: Set<FirClassChecker> = setOf(checker)
+            declarations = object : DeclarationCheckersCompat() {
+                override val classCheckers: Set<FirClassCheckerCompat> = setOf(checker)
             },
         )
 
-    private fun ofBasic(checker: FirBasicDeclarationChecker): IsolatedCheckers =
+    private fun ofBasic(checker: FirBasicDeclarationCheckerCompat): IsolatedCheckers =
         IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val basicDeclarationCheckers: Set<FirBasicDeclarationChecker> = setOf(checker)
+            declarations = object : DeclarationCheckersCompat() {
+                override val basicDeclarationCheckers: Set<FirBasicDeclarationCheckerCompat> = setOf(checker)
             },
         )
 
-    private fun ofFunction(checker: FirFunctionChecker): IsolatedCheckers =
+    private fun ofFunction(checker: FirFunctionCheckerCompat): IsolatedCheckers =
         IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val functionCheckers: Set<FirFunctionChecker> = setOf(checker)
+            declarations = object : DeclarationCheckersCompat() {
+                override val functionCheckers: Set<FirFunctionCheckerCompat> = setOf(checker)
             },
         )
 
-    private fun ofFile(checker: FirFileChecker): IsolatedCheckers =
+    private fun ofFile(checker: FirFileCheckerCompat): IsolatedCheckers =
         IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val fileCheckers: Set<FirFileChecker> = setOf(checker)
+            declarations = object : DeclarationCheckersCompat() {
+                override val fileCheckers: Set<FirFileCheckerCompat> = setOf(checker)
             },
         )
 
-    private fun ofTypeAlias(checker: FirTypeAliasChecker): IsolatedCheckers =
+    private fun ofTypeAlias(checker: FirTypeAliasCheckerCompat): IsolatedCheckers =
         IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val typeAliasCheckers: Set<FirTypeAliasChecker> = setOf(checker)
+            declarations = object : DeclarationCheckersCompat() {
+                override val typeAliasCheckers: Set<FirTypeAliasCheckerCompat> = setOf(checker)
             },
         )
 
-    private fun ofCallable(checker: FirCallableDeclarationChecker): IsolatedCheckers =
+    private fun ofCallable(checker: FirCallableDeclarationCheckerCompat): IsolatedCheckers =
         IsolatedCheckers(
-            declarations = object : DeclarationCheckers() {
-                override val callableDeclarationCheckers: Set<FirCallableDeclarationChecker> = setOf(checker)
+            declarations = object : DeclarationCheckersCompat() {
+                override val callableDeclarationCheckers: Set<FirCallableDeclarationCheckerCompat> = setOf(checker)
             },
         )
 }

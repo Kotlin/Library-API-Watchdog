@@ -1,11 +1,12 @@
 package kotlinx.library.watchdog.fir
 
+import org.jetbrains.kotlin.compiler.plugin.devkit.FirFunctionCheckerCompat
+import org.jetbrains.kotlin.compiler.plugin.devkit.withSession
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactory2
 import org.jetbrains.kotlin.diagnostics.reportOn
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
-import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
 import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirFunction
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
@@ -23,7 +24,7 @@ import org.jetbrains.kotlin.name.ClassId
 
 internal class BooleanParameterChecker(
     private val severities: WatchdogDiagnosticSeverities,
-) : FirFunctionChecker(MppCheckerKind.Common), ExemptingChecker {
+) : FirFunctionCheckerCompat(MppCheckerKind.Common), ExemptingChecker {
     override val exemptions: Set<ClassId> = setOf(WatchdogClassIds.IntentionallyBooleanParameter)
     override val pairSide: PairSide = PairSide.EXPECT
 
@@ -71,7 +72,7 @@ internal class BooleanParameterChecker(
 
     /** The type of one argument: the element type for a `vararg` parameter. */
     context(context: CheckerContext)
-    private fun FirValueParameter.declaredType(): ConeKotlinType {
+    private fun FirValueParameter.declaredType(): ConeKotlinType = withSession {
         val type = returnTypeRef.coneType.fullyExpandedType()
         return if (isVararg) type.varargElementType() else type
     }

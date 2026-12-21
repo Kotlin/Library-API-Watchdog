@@ -1,7 +1,7 @@
 package kotlinx.library.watchdog.handlers
 
-import com.intellij.openapi.util.TextRange
 import kotlinx.library.watchdog.fir.WatchdogDiagnostics
+import kotlinx.library.watchdog.fir.firstRangeCompat
 import org.jetbrains.kotlin.compiler.plugin.devkit.assertEqualsToDump
 import org.jetbrains.kotlin.compiler.plugin.devkit.mainFirFilesByTestFileCompat
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
@@ -55,7 +55,7 @@ class WatchdogDiagnosticMessagesHandler(testServices: TestServices) : FirAnalysi
         val offset: Int = diagnostic.firstRangeCompat.start
         val name: String = diagnostic.factory.name
         val severity: String = diagnostic.severity.name.lowercase()
-        val message: String = diagnostic.renderMessage()
+        val message: String = diagnostic.renderMessageCompat()
         private val line: Int = content.take(offset).count { it == '\n' } + 1
         private val column: Int = offset - (content.lastIndexOf('\n', offset - 1) + 1) + 1
 
@@ -85,4 +85,4 @@ class WatchdogDiagnosticMessagesHandler(testServices: TestServices) : FirAnalysi
     }
 }
 
-expect val KtDiagnostic.firstRangeCompat: IntRange
+expect fun KtDiagnostic.renderMessageCompat(): String
