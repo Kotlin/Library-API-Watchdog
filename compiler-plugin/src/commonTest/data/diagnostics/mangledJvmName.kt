@@ -91,11 +91,6 @@ public class Vault {
     <!MANGLED_JVM_NAME_PUBLIC_API!>public constructor(id: UserId)<!>
 }
 
-public class ContextWallet {
-    <!MANGLED_JVM_NAME_PUBLIC_API!><!UNSUPPORTED!>context(id: UserId)<!>
-    public constructor()<!>
-}
-
 public class Purse<!MANGLED_JVM_NAME_PUBLIC_API!>(@get:JvmName("getIdNamed") public val id: UserId)<!>
 
 public class Pouch<!MANGLED_JVM_NAME_PUBLIC_API!>(@get:JvmSynthetic public val id: UserId)<!>
