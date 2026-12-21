@@ -274,14 +274,18 @@ requests since the previous release tag. The title of a pull request is its chan
 | Dependency updates | `dependencies` | The pull requests of Renovate and of the Dev kit update workflow. |
 | Build, tests, and CI | None | Every other pull request. |
 
-After the merge of a pull request, the [Pull request labels](.github/workflows/pull-request-labels.yml) workflow adds
-the first three labels by the changed files ([.github/labeler.yml](.github/labeler.yml)). It doesn't remove a label. To
-move a pull request into another category, add a label by hand:
+The [Pull request labels](.github/workflows/pull-request-labels.yml) workflow adds the first three labels by the
+changed files of a pull request ([.github/labeler.yml](.github/labeler.yml)). It doesn't remove a label. To move a pull
+request into another category, add a label by hand:
 
 - A pull request with `dependencies` is a dependency update.
 - Without `dependencies`, the pull request is in the first category of the table that has one of its labels.
 
 The notes skip the pull requests with the `release` label.
+
+GitHub blocks the `pull_request_target` event of the workflow in a public repository. The Actions policy
+`Allow pull_request_target for the Pull request labels workflow` (**Settings > Actions > Policies**) allows the
+`pull_request_target`, `push`, and `workflow_dispatch` events for the workflow file.
 
 For text above the generated notes of the next release, add a `## Unreleased` section at the top of CHANGELOG.md. The
 release moves that text into its section and removes the `## Unreleased` section.

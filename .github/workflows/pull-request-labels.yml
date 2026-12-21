@@ -1,19 +1,21 @@
 name: Pull request labels
 
-# Labels a merged pull request by its changed files (.github/labeler.yml). .github/release.yml groups the generated
-# release notes by the labels.
+# Labels a pull request by its changed files (.github/labeler.yml). .github/release.yml groups the generated release
+# notes by the labels.
 on:
-  # GitHub blocks `pull_request_target` in a public repository, and a `pull_request` run of a fork has a read-only
-  # token. https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2
+  # The run uses the files of the base branch and doesn't check out the pull request, so it can have a write permission
+  # for a pull request from a fork.
+  #
+  # GitHub blocks `pull_request_target` in a public repository. The Actions policy of this file (Settings > Actions >
+  # Policies) allows the three events of this list only, so a new event here also goes into the policy.
+  # https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2
+  pull_request_target:
   push:
     branches:
       - main
+    paths:
+      - '.github/workflows/pull-request-labels.yml'
   workflow_dispatch:
-    inputs:
-      pull-request:
-        description: 'The number of a pull request to label. Empty only creates the labels.'
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -21,9 +23,7 @@ permissions:
 jobs:
   labels:
     name: Create the labels
-    if: >-
-      github.event_name == 'workflow_dispatch'
-      || contains(github.event.head_commit.modified, '.github/workflows/pull-request-labels.yml')
+    if: github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -42,26 +42,11 @@ jobs:
 
   label:
     name: Label the pull request
-    if: github.event_name == 'push' || inputs.pull-request != ''
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: write
     steps:
-      - name: Find the pull request
-        id: pull-request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ inputs.pull-request }}
-        run: |
-          if [ -z "$NUMBER" ]; then
-            NUMBER="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-              --jq '[.[] | select(.merged_at != null)][0].number // empty')"
-          fi
-          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
-
       - name: Add the labels
-        if: steps.pull-request.outputs.number != ''
         uses: actions/labeler@v7
-        with:
-          pr-number: ${{ steps.pull-request.outputs.number }}
