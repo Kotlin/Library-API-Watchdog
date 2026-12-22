@@ -5,6 +5,10 @@ name: Pull request labels
 on:
   # The run uses the files of the base branch and doesn't check out the pull request, so it can have a write permission
   # for a pull request from a fork.
+  #
+  # GitHub blocks `pull_request_target` in a public repository. The Actions policy of this file (Settings > Actions >
+  # Policies) allows the three events of this list only, so a new event here also goes into the policy.
+  # https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2
   pull_request_target:
   push:
     branches:

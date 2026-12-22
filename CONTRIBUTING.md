@@ -283,6 +283,10 @@ request into another category, add a label by hand:
 
 The notes skip the pull requests with the `release` label.
 
+GitHub blocks the `pull_request_target` event of the workflow in a public repository. The Actions policy
+`Allow pull_request_target for the Pull request labels workflow` (**Settings > Actions > Policies**) allows the
+`pull_request_target`, `push`, and `workflow_dispatch` events for the workflow file.
+
 For text above the generated notes of the next release, add a `## Unreleased` section at the top of CHANGELOG.md. The
 release moves that text into its section and removes the `## Unreleased` section.
 The release sections are in version order, the latest first.
